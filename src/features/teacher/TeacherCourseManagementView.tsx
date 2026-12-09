@@ -443,16 +443,16 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
                   </div>
                 </div>
 
-                {/* Botões de Ação Exigidos: "Editar", "Gerenciar Disciplinas" e "Excluir" */}
-                <div className="px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center gap-2">
+                {/* Botões de Ação Exigidos: "Editar", "Disciplinas", "Professores" e "Excluir" */}
+                <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2">
                   {/* Editar */}
                   <button
                     type="button"
                     onClick={() => handleOpenEditModal(course)}
-                    className="flex-1 py-2 px-3 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs hover:border-slate-300"
+                    className="flex-1 min-w-[82px] py-2 px-2.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs hover:border-slate-300"
                     title="Editar informações do curso"
                   >
-                    <Pencil className="w-3.5 h-3.5 text-slate-600" />
+                    <Pencil className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                     <span>Editar</span>
                   </button>
 
@@ -460,10 +460,10 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
                   <button
                     type="button"
                     onClick={() => handleOpenDisciplines(course)}
-                    className="flex-1 py-2 px-3 text-xs font-semibold text-blue-700 bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="flex-1 min-w-[96px] py-2 px-2.5 text-xs font-semibold text-blue-700 bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                     title="Gerenciar ementa e disciplinas"
                   >
-                    <Layers className="w-3.5 h-3.5 text-blue-600" />
+                    <Layers className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                     <span>Disciplinas</span>
                   </button>
 
@@ -474,18 +474,18 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
                       setSelectedCourseForTeachers(course)
                       setIsTeachersModalOpen(true)
                     }}
-                    className="py-2 px-3 text-xs font-semibold text-[#0F1B2F] bg-[#FAF8F2] hover:bg-[#EADBBE]/50 border border-[#C59E5D]/40 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="flex-1 min-w-[104px] py-2 px-2.5 text-xs font-semibold text-[#0F1B2F] bg-[#FAF8F2] hover:bg-[#EADBBE]/50 border border-[#C59E5D]/40 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                     title="Vincular professores a este curso"
                   >
-                    <Users className="w-3.5 h-3.5 text-[#C59E5D]" />
-                    <span className="hidden sm:inline">Professores</span>
+                    <Users className="w-3.5 h-3.5 text-[#C59E5D] shrink-0" />
+                    <span>Professores</span>
                   </button>
 
                   {/* Excluir */}
                   <button
                     type="button"
                     onClick={() => handleOpenDelete(course)}
-                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-xl transition-all cursor-pointer"
+                    className="shrink-0 p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-xl transition-all cursor-pointer flex items-center justify-center"
                     title="Excluir curso"
                     aria-label="Excluir curso"
                   >
