@@ -11,6 +11,8 @@ interface DisciplineFormModalProps {
   isSubmitting?: boolean
 }
 
+const DRAFT_KEY_NEW_DISCIPLINE = 'ava_draft_new_discipline'
+
 export const DisciplineFormModal: React.FC<DisciplineFormModalProps> = ({
   isOpen,
   onClose,
@@ -27,12 +29,29 @@ export const DisciplineFormModal: React.FC<DisciplineFormModalProps> = ({
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
+    if (!isOpen) return
+
     if (initialData) {
       setName(initialData.name)
       setDescription(initialData.description)
       setCode(initialData.code || '')
       setEstimatedHours(initialData.estimated_hours || 12)
     } else {
+      // Restaura rascunho se o usuário saiu antes de salvar
+      try {
+        const rawDraft = sessionStorage.getItem(DRAFT_KEY_NEW_DISCIPLINE)
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft)
+          setName(draft.name || '')
+          setDescription(draft.description || '')
+          setCode(draft.code || `DISC-${Math.floor(100 + Math.random() * 900)}`)
+          setEstimatedHours(draft.estimatedHours ?? 14)
+          setErrors({})
+          return
+        }
+      } catch {
+        // ignore storage errors
+      }
       setName('')
       setDescription('')
       setCode(`DISC-${Math.floor(100 + Math.random() * 900)}`)
@@ -40,6 +59,30 @@ export const DisciplineFormModal: React.FC<DisciplineFormModalProps> = ({
     }
     setErrors({})
   }, [initialData, isOpen])
+
+  // Salva rascunho automático enquanto cria uma nova disciplina
+  useEffect(() => {
+    if (!isOpen || isEditing) return
+    try {
+      sessionStorage.setItem(
+        DRAFT_KEY_NEW_DISCIPLINE,
+        JSON.stringify({ name, description, code, estimatedHours }),
+      )
+    } catch {
+      // ignore storage errors
+    }
+  }, [name, description, code, estimatedHours, isOpen, isEditing])
+
+  const clearDraftAndClose = () => {
+    if (!isEditing) {
+      try {
+        sessionStorage.removeItem(DRAFT_KEY_NEW_DISCIPLINE)
+      } catch {
+        // ignore
+      }
+    }
+    onClose()
+  }
 
   if (!isOpen) return null
 
@@ -76,6 +119,14 @@ export const DisciplineFormModal: React.FC<DisciplineFormModalProps> = ({
       code: code.trim(),
       estimated_hours: Number(estimatedHours),
     })
+
+    if (!isEditing) {
+      try {
+        sessionStorage.removeItem(DRAFT_KEY_NEW_DISCIPLINE)
+      } catch {
+        // ignore
+      }
+    }
   }
 
   return (
@@ -104,7 +155,7 @@ export const DisciplineFormModal: React.FC<DisciplineFormModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={clearDraftAndClose}
             className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -198,7 +249,7 @@ export const DisciplineFormModal: React.FC<DisciplineFormModalProps> = ({
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={clearDraftAndClose}
               disabled={isSubmitting}
               className="px-5 py-2.5 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
             >

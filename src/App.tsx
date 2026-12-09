@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import './locales/i18n'
 import { Topbar } from './components/layout/Topbar'
 import { Sidebar } from './components/layout/Sidebar'
@@ -69,9 +69,12 @@ export function App() {
     return mockUser
   })
 
-  // Roteamento e visualização ativa
+  // Roteamento e visualização ativa (preservado no sessionStorage para não resetar ao trocar de aba)
   const [activeView, setActiveView] = useState<ActiveView>(() => {
     try {
+      const savedView = sessionStorage.getItem('ava_active_view') as ActiveView | null
+      if (savedView) return savedView
+
       const cached = localStorage.getItem('hemingway_auth_profile')
       if (cached) {
         const parsed = JSON.parse(cached)
@@ -86,6 +89,21 @@ export function App() {
     }
     return 'dashboard'
   })
+
+  const isAuthenticatedRef = useRef<boolean>(isAuthenticated)
+  useEffect(() => {
+    isAuthenticatedRef.current = isAuthenticated
+  }, [isAuthenticated])
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      try {
+        sessionStorage.setItem('ava_active_view', activeView)
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [activeView, isAuthenticated])
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false)
   const [isSupportModalOpen, setIsSupportModalOpen] = useState<boolean>(false)
@@ -102,14 +120,17 @@ export function App() {
   const [editingAssessmentId, setEditingAssessmentId] = useState<string | null>(null)
 
   // Sincroniza sessão ativa do Supabase Auth e garante perfil existente na tabela profiles
-  const syncUserSession = async (session: {
-    user: {
-      id: string
-      email?: string
-      user_metadata?: Record<string, unknown>
-      app_metadata?: Record<string, unknown>
-    }
-  }) => {
+  const syncUserSession = async (
+    session: {
+      user: {
+        id: string
+        email?: string
+        user_metadata?: Record<string, unknown>
+        app_metadata?: Record<string, unknown>
+      }
+    },
+    preserveCurrentView = false,
+  ) => {
     if (!session?.user) return false
 
     const authId = session.user.id
@@ -361,7 +382,9 @@ export function App() {
     setCurrentUser(userObj)
     setCurrentRole(finalRole)
     setIsAuthenticated(true)
-    setActiveView(finalRole === 'student' ? 'dashboard' : 'teacher-courses')
+    if (!preserveCurrentView) {
+      setActiveView(finalRole === 'student' ? 'dashboard' : 'teacher-courses')
+    }
     localStorage.setItem('hemingway_auth_profile', JSON.stringify(userObj))
 
     // Limpa tokens da URL após retorno do Google OAuth
@@ -383,7 +406,8 @@ export function App() {
         } = await supabase.auth.getSession()
 
         if (session?.user && isMounted) {
-          const synced = await syncUserSession(session)
+          const hasSavedView = Boolean(sessionStorage.getItem('ava_active_view'))
+          const synced = await syncUserSession(session, hasSavedView)
           if (synced) return
         }
       } catch (err) {
@@ -401,7 +425,9 @@ export function App() {
             setCurrentUser(parsed)
             setCurrentRole(role)
             setIsAuthenticated(true)
-            setActiveView(role === 'student' ? 'dashboard' : 'teacher-courses')
+            if (!sessionStorage.getItem('ava_active_view')) {
+              setActiveView(role === 'student' ? 'dashboard' : 'teacher-courses')
+            }
           }
         } catch (e) {
           console.warn('Erro ao restaurar perfil local:', e)
@@ -430,7 +456,10 @@ export function App() {
           setIsResetPasswordView(true)
           return
         }
-        await syncUserSession(session)
+        // Se o usuário já está logado (ex.: voltou para a aba do navegador), preserva a tela e o modal abertos
+        const shouldPreserveView =
+          isAuthenticatedRef.current || Boolean(sessionStorage.getItem('ava_active_view'))
+        await syncUserSession(session, shouldPreserveView)
       } else if (event === 'SIGNED_OUT') {
         setIsAuthenticated(false)
         setCurrentUser(mockUser)
