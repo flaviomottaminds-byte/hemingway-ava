@@ -42,10 +42,10 @@ export const TeacherAnalyticsView: React.FC = () => {
     averageGrade: 0,
     completionRate: 0,
     trends: {
-      students: '+8% este mês',
-      progress: '+5.4% este mês',
-      grade: '+0.3 este mês',
-      completion: '+4.2% este mês',
+      students: 'Base ativa no AVA',
+      progress: 'Sem dados anteriores',
+      grade: 'Sem avaliações',
+      completion: 'Sem conclusões',
     },
   })
   const [loading, setLoading] = useState<boolean>(true)
@@ -346,9 +346,15 @@ export const TeacherAnalyticsView: React.FC = () => {
         ) : filteredStudents.length === 0 ? (
           <div className="p-12 text-center text-slate-400">
             <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-            <h3 className="text-sm font-bold text-slate-800">Nenhum aluno encontrado</h3>
+            <h3 className="text-sm font-bold text-slate-800">
+              {students.length === 0
+                ? 'Nenhum aluno matriculado no momento'
+                : 'Nenhum aluno encontrado'}
+            </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Ajuste os filtros de curso ou os termos de pesquisa acima.
+              {students.length === 0
+                ? 'Os alunos reais cadastrados e matriculados aparecerão aqui automaticamente.'
+                : 'Ajuste os filtros de curso ou os termos de pesquisa acima.'}
             </p>
           </div>
         ) : (

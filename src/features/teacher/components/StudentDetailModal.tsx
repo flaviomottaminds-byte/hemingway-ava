@@ -147,35 +147,20 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               <span>Desempenho em Quizzes e Avaliações</span>
             </h4>
 
-            <div className="space-y-2">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                <div>
-                  <p className="font-bold text-slate-900">Quiz Aula 1: Formulário W-2 vs 1099</p>
-                  <p className="text-[11px] text-slate-400">Realizado há 2 dias • 4 tentativas restantes</p>
-                </div>
-                <div className="text-right">
-                  <span className="font-extrabold text-emerald-600 text-sm">9.5 / 10</span>
-                  <span className="block text-[10px] font-semibold text-emerald-700">Aprovado</span>
-                </div>
+            {student.quizzes_taken > 0 ? (
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+                <span>
+                  Total de avaliações concluídas: <strong className="text-slate-900">{student.quizzes_taken}</strong>
+                </span>
+                <span className="font-extrabold text-slate-900">
+                  Média: {student.average_grade.toFixed(1)} / 10
+                </span>
               </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                <div>
-                  <p className="font-bold text-slate-900">Avaliação Módulo 1: Direitos Trabalhistas</p>
-                  <p className="text-[11px] text-slate-400">Realizado há 5 dias</p>
-                </div>
-                <div className="text-right">
-                  <span
-                    className={`font-extrabold text-sm ${
-                      student.average_grade >= 7 ? 'text-emerald-600' : 'text-amber-600'
-                    }`}
-                  >
-                    {student.average_grade.toFixed(1)} / 10
-                  </span>
-                  <span className="block text-[10px] font-semibold text-slate-500">Registrado</span>
-                </div>
+            ) : (
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-center text-xs text-slate-500">
+                Nenhuma avaliação ou quiz realizado por este aluno até o momento.
               </div>
-            </div>
+            )}
           </div>
 
           {/* Informações de Acesso */}
