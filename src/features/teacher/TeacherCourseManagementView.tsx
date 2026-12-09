@@ -9,7 +9,6 @@ import {
   Pencil,
   Trash2,
   BookOpen,
-  Sparkles,
   Database,
   RefreshCw,
   GraduationCap,
@@ -204,9 +203,6 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
 
   // Métricas de estatísticas
   const totalCourses = baseCourses.length
-  const publishedCourses = baseCourses.filter((c) => c.status === 'published').length
-  const draftCourses = baseCourses.filter((c) => c.status === 'draft').length
-  const totalHours = baseCourses.reduce((acc, c) => acc + (c.workload_hours || 0), 0)
 
   // Mapeamento de idioma
   const languageLabels: Record<string, { name: string; flag: string }> = {
@@ -267,7 +263,7 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
           <p className="text-sm text-slate-500 mt-1">
             {currentRole === 'teacher'
               ? 'Gerencie ementas, aulas em vídeo e materiais dos cursos que você leciona.'
-              : 'Gerencie ementas, cargas horárias, idiomas e publique cursos para a comunidade imigrante.'}
+              : 'Gerencie ementas, cargas horárias, idiomas e publique seus cursos.'}
           </p>
         </div>
 
@@ -290,49 +286,6 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Criar Novo Curso</span>
           </button>
-        </div>
-      </div>
-
-      {/* Cards de Métricas Resumidas */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-          <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xl font-bold text-slate-900">{totalCourses}</p>
-            <p className="text-xs font-medium text-slate-500">Total de Cursos</p>
-          </div>
-        </div>
-
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-          <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xl font-bold text-slate-900">{publishedCourses}</p>
-            <p className="text-xs font-medium text-slate-500">Cursos Publicados</p>
-          </div>
-        </div>
-
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-          <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600">
-            <Pencil className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xl font-bold text-slate-900">{draftCourses}</p>
-            <p className="text-xs font-medium text-slate-500">Em Rascunho</p>
-          </div>
-        </div>
-
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3.5">
-          <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xl font-bold text-slate-900">{totalHours}h</p>
-            <p className="text-xs font-medium text-slate-500">Carga Horária Total</p>
-          </div>
         </div>
       </div>
 

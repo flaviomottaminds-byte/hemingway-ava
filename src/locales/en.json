@@ -1,7 +1,7 @@
 {
   "common": {
     "appName": "Hemingway School LMS",
-    "tagline": "Virtual Learning Environment for the Immigrant Community",
+    "tagline": "Virtual Learning Environment",
     "search": "Search courses, lessons, materials...",
     "notifications": "Notifications",
     "userRole": "Student",
