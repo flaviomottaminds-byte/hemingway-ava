@@ -356,16 +356,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
               </div>
             )}
-
-            {/* Aviso de poder administrativo para Admin */}
-            {currentRole === 'admin' && (
-              <div className="mt-2 p-2 bg-red-950/50 border border-red-500/30 rounded-xl flex items-start gap-1.5 text-[10px] text-red-200">
-                <ShieldAlert className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
-                <span>
-                  Acesso total: matrículas de alunos, gestão de professores e relatórios globais.
-                </span>
-              </div>
-            )}
           </div>
 
           {/* Seção Principal de Navegação */}

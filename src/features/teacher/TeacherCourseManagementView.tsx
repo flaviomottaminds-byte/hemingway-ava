@@ -13,7 +13,6 @@ import {
   Database,
   RefreshCw,
   GraduationCap,
-  ShieldAlert,
   Info,
   Users,
 } from 'lucide-react'
@@ -246,27 +245,6 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
           </div>
           <span className="px-2.5 py-1 rounded-full font-bold bg-indigo-100 text-indigo-800 text-[11px] shrink-0 border border-indigo-200 self-start sm:self-center">
             {totalCourses} Cursos Atribuídos
-          </span>
-        </div>
-      ) : currentRole === 'admin' ? (
-        <div className="p-4 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-red-500/20">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-red-900 uppercase tracking-wider flex items-center gap-1.5">
-                <span>Visão Global de Cursos</span>
-                <span className="text-slate-400">•</span>
-                <span className="text-red-700 normal-case">Administração Geral do AVA</span>
-              </p>
-              <p className="text-xs text-red-700/90 mt-0.5">
-                Exibindo todo o catálogo institucional de cursos e docentes. Privilégio total para criar cursos, designar professores e abrir novas turmas.
-              </p>
-            </div>
-          </div>
-          <span className="px-2.5 py-1 rounded-full font-bold bg-red-100 text-red-800 text-[11px] shrink-0 border border-red-200 self-start sm:self-center">
-            Catálogo Global ({totalCourses} Cursos)
           </span>
         </div>
       ) : null}
