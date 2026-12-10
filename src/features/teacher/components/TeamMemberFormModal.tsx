@@ -16,6 +16,9 @@ import {
   AlertCircle,
   BookCheck,
   FileText,
+  Copy,
+  Check,
+  Globe,
 } from 'lucide-react'
 import type {
   SupabaseTeamProfile,
@@ -105,6 +108,14 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
   const [allDisciplines, setAllDisciplines] = useState<SupabaseDiscipline[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    name: string
+    email: string
+    password: string
+    url: string
+    roleTitle: string
+  } | null>(null)
+  const [copiedField, setCopiedField] = useState<string | null>(null)
 
   // Load disciplines list from curriculumService
   useEffect(() => {
@@ -142,7 +153,19 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
     }
     setErrorMsg('')
     setShowPassword(false)
+    setCreatedCredentials(null)
+    setCopiedField(null)
   }, [memberToEdit, isOpen])
+
+  const handleCopy = async (text: string, fieldKey: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedField(fieldKey)
+      setTimeout(() => setCopiedField(null), 2000)
+    } catch {
+      // Fallback silencioso
+    }
+  }
 
   function generateStrongPassword(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$'
@@ -215,7 +238,19 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
         temporary_password: password.trim() || undefined,
         assigned_discipline_ids: role === 'teacher' ? assignedDisciplines : undefined,
       })
-      onClose()
+
+      if (memberToEdit) {
+        onClose()
+      } else {
+        const roleLabel = ROLE_OPTIONS.find((opt) => opt.role === role)?.title || role
+        setCreatedCredentials({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password: password.trim(),
+          url: window.location.origin,
+          roleTitle: roleLabel,
+        })
+      }
     } catch (err: unknown) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Erro inesperado ao salvar o membro da equipe.',
@@ -226,6 +261,179 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
   }
 
   if (!isOpen) return null
+
+  if (createdCredentials) {
+    const fullShareText = [
+      `Olá ${createdCredentials.name}! Seu acesso interno (${createdCredentials.roleTitle}) na Hemingway School foi criado:`,
+      `🔗 URL de Acesso: ${createdCredentials.url}`,
+      `📧 Login: ${createdCredentials.email}`,
+      `🔑 Senha Provisória: ${createdCredentials.password}`,
+    ].join('\n')
+
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          {/* Header Sucesso */}
+          <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-emerald-50 via-white to-blue-50/40 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Usuário Interno Criado!
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {createdCredentials.name} • {createdCredentials.roleTitle}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-xl transition cursor-pointer"
+              title="Fechar"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Credenciais para Cópia */}
+          <div className="p-6 space-y-4">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Copie os dados abaixo individualmente ou use o botão <strong>Copiar Tudo</strong> para encaminhar ao novo membro da equipe:
+            </p>
+
+            {/* URL */}
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    URL de Acesso
+                  </span>
+                  <span className="text-xs font-mono text-slate-800 truncate block">
+                    {createdCredentials.url}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(createdCredentials.url, 'url')}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+              >
+                {copiedField === 'url' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copiar</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Login */}
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Login (E-mail)
+                  </span>
+                  <span className="text-xs font-mono text-slate-800 truncate block">
+                    {createdCredentials.email}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(createdCredentials.email, 'email')}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+              >
+                {copiedField === 'email' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copiar</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Senha */}
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2.5">
+                <KeyRound className="w-4 h-4 text-slate-400 shrink-0" />
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Senha Provisória
+                  </span>
+                  <span className="text-xs font-mono font-bold text-slate-900 truncate block">
+                    {createdCredentials.password}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(createdCredentials.password, 'password')}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+              >
+                {copiedField === 'password' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copiar</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Botão Copiar Tudo */}
+            <button
+              type="button"
+              onClick={() => handleCopy(fullShareText, 'all')}
+              className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-[#0F1B2F] hover:bg-[#1C2E4A] text-[#FAF8F2] border border-[#C59E5D]/50 shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              {copiedField === 'all' ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-400" />
+                  <span>Tudo Copiado (Login, Senha e URL)!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 text-[#C59E5D]" />
+                  <span>Copiar Tudo (Login, Senha e URL)</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Rodapé */}
+          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer"
+            >
+              Concluir e Fechar
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
