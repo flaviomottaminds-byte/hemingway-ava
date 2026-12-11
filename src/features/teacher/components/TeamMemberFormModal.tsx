@@ -19,6 +19,7 @@ import {
   Copy,
   Check,
   Globe,
+  MessageCircle,
 } from 'lucide-react'
 import type {
   SupabaseTeamProfile,
@@ -111,6 +112,7 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
   const [createdCredentials, setCreatedCredentials] = useState<{
     name: string
     email: string
+    phone: string
     password: string
     url: string
     roleTitle: string
@@ -247,6 +249,7 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
         setCreatedCredentials({
           name: name.trim(),
           email: email.trim().toLowerCase(),
+          phone: phone.trim(),
           password: password.trim(),
           url: window.location.origin,
           roleTitle: roleLabel,
@@ -270,6 +273,20 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
       `📧 Login: ${createdCredentials.email}`,
       `🔑 Senha Provisória: ${createdCredentials.password}`,
     ].join('\n')
+
+    const rawDigits = createdCredentials.phone.replace(/\D/g, '')
+    const waDigits =
+      rawDigits.length >= 10 && rawDigits.length <= 11 && !rawDigits.startsWith('55')
+        ? `55${rawDigits}`
+        : rawDigits
+    const whatsappHref =
+      waDigits.length >= 10
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(fullShareText)}`
+        : `https://wa.me/?text=${encodeURIComponent(fullShareText)}`
+
+    const mailtoHref = `mailto:${encodeURIComponent(createdCredentials.email)}?subject=${encodeURIComponent(
+      'Seu acesso interno à Hemingway School (AVA)',
+    )}&body=${encodeURIComponent(fullShareText)}`
 
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -419,6 +436,27 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
                 </>
               )}
             </button>
+
+            {/* Envio direto em 1 clique: WhatsApp e E-mail */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#1EBE5D] text-white shadow-sm flex items-center justify-center gap-2 transition"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Enviar via WhatsApp</span>
+              </a>
+
+              <a
+                href={mailtoHref}
+                className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center gap-2 transition"
+              >
+                <Mail className="w-4 h-4 shrink-0" />
+                <span>Enviar por E-mail</span>
+              </a>
+            </div>
           </div>
 
           {/* Rodapé */}
