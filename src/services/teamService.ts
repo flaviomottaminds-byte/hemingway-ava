@@ -1,5 +1,5 @@
 import type { SupabaseTeamProfile, TeamRole, TeamMemberStatus } from '../types'
-import { supabase } from '../lib/supabase'
+import { supabase, createIsolatedAuthClient } from '../lib/supabase'
 
 const STORAGE_KEY_TEAM = 'ava_supabase_team_profiles'
 
@@ -70,7 +70,9 @@ class SupabaseTeamService {
             document_number: String(item.document_number || 'DOC-2026'),
             avatar_url:
               String(item.avatar_url || '') ||
-              `https://images.unsplash.com/photo-${1534528741775 + (idx * 50)}?auto=format&fit=crop&w=250&q=80`,
+              `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                String(item.name || 'Membro'),
+              )}&background=0F1B2F&color=C59E5D`,
             created_at: String(item.created_at || new Date().toISOString()),
           }
         })
@@ -137,7 +139,9 @@ class SupabaseTeamService {
         dto.role === 'teacher' ? dto.assigned_discipline_ids || [] : undefined,
       avatar_url:
         dto.avatar_url ||
-        `https://images.unsplash.com/photo-${1534528741775 + Math.floor(Math.random() * 5000)}?auto=format&fit=crop&w=250&q=80`,
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(
+          dto.name.trim(),
+        )}&background=0F1B2F&color=C59E5D`,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
@@ -153,23 +157,59 @@ class SupabaseTeamService {
           ? 'aluno'
           : 'professor'
 
+      const cleanEmail = dto.email.trim().toLowerCase()
+      const tempPassword = dto.temporary_password?.trim() || 'Acesso2026@AVA'
+
+      // 1. Cria a credencial real de login no Supabase Auth usando cliente isolado (não derruba sessão do admin)
+      let authUserId: string | null = null
+      try {
+        const isolatedClient = createIsolatedAuthClient()
+        const { data: signUpData, error: signUpError } = await isolatedClient.auth.signUp({
+          email: cleanEmail,
+          password: tempPassword,
+          options: {
+            data: {
+              name: dto.name.trim(),
+              role: roleInDb,
+            },
+          },
+        })
+
+        if (signUpError) {
+          console.warn('Aviso ao criar usuário no Supabase Auth:', signUpError)
+          if (!signUpError.message.toLowerCase().includes('already registered')) {
+            errorMsg = `Auth: ${signUpError.message}`
+          }
+        } else if (signUpData?.user?.id) {
+          authUserId = signUpData.user.id
+        }
+      } catch (authErr) {
+        console.warn('Exceção ao criar usuário no Supabase Auth:', authErr)
+      }
+
+      // 2. Grava o perfil na tabela profiles (vinculando ao mesmo UUID do Auth quando criado)
+      const profilePayload: Record<string, unknown> = {
+        name: dto.name.trim(),
+        email: cleanEmail,
+        role: roleInDb,
+        document_type: dto.document_type?.trim() || 'Passaporte',
+        document_number: dto.document_number?.trim() || 'DOC-2026',
+      }
+      if (authUserId) {
+        profilePayload.id = authUserId
+      }
+
       const { data, error } = await supabase
         .from('profiles')
-        .insert([
-          {
-            name: dto.name.trim(),
-            email: dto.email.trim().toLowerCase(),
-            role: roleInDb,
-            document_type: dto.document_type?.trim() || 'Passaporte',
-            document_number: dto.document_number?.trim() || 'DOC-2026',
-          },
-        ])
+        .upsert([profilePayload])
         .select()
         .single()
 
       if (error) {
         console.warn('Erro ao inserir profile no Supabase:', error)
-        errorMsg = `Erro Supabase (${error.code || 'INSERT'}): ${error.message}`
+        errorMsg = errorMsg
+          ? `${errorMsg} | Profiles: ${error.message}`
+          : `Erro Supabase (${error.code || 'INSERT'}): ${error.message}`
       } else {
         isLive = true
         if (data?.id) newMember.id = String(data.id)
@@ -206,6 +246,7 @@ class SupabaseTeamService {
 
       const updatePayload: Record<string, unknown> = {}
       if (dto.name !== undefined) updatePayload.name = dto.name.trim()
+      if (dto.email !== undefined) updatePayload.email = dto.email.trim().toLowerCase()
       if (roleInDb !== undefined) updatePayload.role = roleInDb
       if (dto.document_type !== undefined) updatePayload.document_type = dto.document_type.trim()
       if (dto.document_number !== undefined) updatePayload.document_number = dto.document_number.trim()

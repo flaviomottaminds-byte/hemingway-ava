@@ -203,8 +203,9 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
       return
     }
 
-    if (!email.trim() || !email.includes('@')) {
-      setErrorMsg('Por favor, insira um endereço de e-mail corporativo válido.')
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!email.trim() || !emailRegex.test(email.trim())) {
+      setErrorMsg('Por favor, insira um e-mail completo e válido (ex: nome@grupoestudemais.com.br).')
       return
     }
 
@@ -213,8 +214,8 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
       return
     }
 
-    if (!memberToEdit && !password.trim()) {
-      setErrorMsg('Por favor, defina uma senha provisória de primeiro acesso.')
+    if (!memberToEdit && (!password.trim() || password.trim().length < 6)) {
+      setErrorMsg('A senha provisória deve ter pelo menos 6 caracteres.')
       return
     }
 

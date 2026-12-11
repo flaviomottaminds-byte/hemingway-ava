@@ -18,3 +18,16 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
   },
 })
+
+/**
+ * Cliente isolado (sem persistência de sessão) para criar novos usuários no Supabase Auth
+ * a partir do painel administrativo sem desconectar o administrador logado.
+ */
+export const createIsolatedAuthClient = () =>
+  createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
