@@ -470,16 +470,17 @@ export const TeacherTeamManagementView: React.FC = () => {
                             <p className="font-bold text-slate-800 text-sm leading-snug truncate">
                               {member.name}
                             </p>
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs text-slate-500 mt-0.5">
-                              <span className="flex items-center gap-1 truncate">
+                            <div className="flex flex-col gap-0.5 text-xs text-slate-500 mt-0.5 max-w-[260px]">
+                              <span className="flex items-center gap-1 truncate" title={member.email}>
                                 <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                                {member.email}
+                                <span className="truncate">{member.email}</span>
                               </span>
-                              <span className="hidden sm:inline text-slate-300">•</span>
-                              <span className="flex items-center gap-1 truncate">
-                                <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                                {member.phone}
-                              </span>
+                              {member.phone && (
+                                <span className="flex items-center gap-1 truncate">
+                                  <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span>{member.phone}</span>
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -593,7 +594,7 @@ export const TeacherTeamManagementView: React.FC = () => {
                           {/* Excluir */}
                           <button
                             onClick={() => setDeleteConfirmMember(member)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                            className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition cursor-pointer"
                             title="Excluir Usuário"
                           >
                             <Trash2 className="w-4 h-4" />
