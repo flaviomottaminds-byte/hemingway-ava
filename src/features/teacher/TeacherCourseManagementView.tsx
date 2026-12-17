@@ -19,6 +19,7 @@ import type { SupabaseCourse, UserProfile } from '../../types'
 import { courseService } from '../../services/courseService'
 import type { CreateCourseDTO, UpdateCourseDTO } from '../../services/courseService'
 import { courseTeacherService } from '../../services/courseTeacherService'
+import { catalogSyncService } from '../../services/catalogSyncService'
 import { CourseFormModal } from './components/CourseFormModal'
 import { CourseDisciplinesModal } from './components/CourseDisciplinesModal'
 import { CourseDeleteDialog } from './components/CourseDeleteDialog'
@@ -58,6 +59,7 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
     useState<SupabaseCourse | null>(null)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false)
 
   // Notificação toast temporária
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -174,6 +176,28 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
     showToast('Banco de dados de demonstração restaurado para o padrão.')
   }
 
+  const handleSyncLocalToCloud = async () => {
+    setIsSyncingCloud(true)
+    try {
+      const summary = await catalogSyncService.syncLocalToSupabase()
+      await fetchCourses()
+      if (summary.errors.length > 0) {
+        showToast(
+          `Sincronizado: ${summary.coursesSynced} cursos, ${summary.disciplinesSynced} disciplinas, ${summary.lessonsSynced} aulas. Avisos: ${summary.errors[0]}`,
+        )
+      } else {
+        showToast(
+          `Sucesso! ${summary.coursesSynced} cursos, ${summary.disciplinesSynced} disciplinas e ${summary.lessonsSynced} aulas enviados para o Supabase.`,
+        )
+      }
+    } catch (err) {
+      console.error('Erro ao sincronizar catálogo com Supabase:', err)
+      showToast('Falha ao sincronizar dados locais com o Supabase.')
+    } finally {
+      setIsSyncingCloud(false)
+    }
+  }
+
   // Simulação e vínculo real de atribuição de cursos:
   // Se for Professor, exibe apenas os cursos vinculados a ele
   const teacherId = currentUser?.id || 'usr-teacher-01'
@@ -268,7 +292,20 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
         </div>
 
         {/* Botão Primário: "Criar Novo Curso" */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {currentRole === 'admin' && catalogSyncService.hasLocalUnsyncedCatalog() && (
+            <button
+              type="button"
+              onClick={handleSyncLocalToCloud}
+              disabled={isSyncingCloud}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
+              title="Enviar cursos, disciplinas e aulas salvos neste navegador para o Supabase"
+            >
+              <Database className={`w-4 h-4 ${isSyncingCloud ? 'animate-spin' : ''}`} />
+              <span>{isSyncingCloud ? 'Sincronizando...' : 'Sincronizar com Supabase'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleResetDefaults}
