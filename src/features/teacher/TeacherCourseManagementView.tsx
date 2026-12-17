@@ -20,6 +20,7 @@ import { courseService } from '../../services/courseService'
 import type { CreateCourseDTO, UpdateCourseDTO } from '../../services/courseService'
 import { courseTeacherService } from '../../services/courseTeacherService'
 import { catalogSyncService } from '../../services/catalogSyncService'
+import type { CatalogSyncSummary } from '../../services/catalogSyncService'
 import { CourseFormModal } from './components/CourseFormModal'
 import { CourseDisciplinesModal } from './components/CourseDisciplinesModal'
 import { CourseDeleteDialog } from './components/CourseDeleteDialog'
@@ -60,6 +61,7 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [isSyncingCloud, setIsSyncingCloud] = useState(false)
+  const [syncReport, setSyncReport] = useState<CatalogSyncSummary | null>(null)
 
   // Notificação toast temporária
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -178,21 +180,22 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
 
   const handleSyncLocalToCloud = async () => {
     setIsSyncingCloud(true)
+    setSyncReport(null)
     try {
       const summary = await catalogSyncService.syncLocalToSupabase()
+      setSyncReport(summary)
       await fetchCourses()
-      if (summary.errors.length > 0) {
-        showToast(
-          `Sincronizado: ${summary.coursesSynced} cursos, ${summary.disciplinesSynced} disciplinas, ${summary.lessonsSynced} aulas. Avisos: ${summary.errors[0]}`,
-        )
-      } else {
-        showToast(
-          `Sucesso! ${summary.coursesSynced} cursos, ${summary.disciplinesSynced} disciplinas e ${summary.lessonsSynced} aulas enviados para o Supabase.`,
-        )
-      }
     } catch (err) {
       console.error('Erro ao sincronizar catálogo com Supabase:', err)
-      showToast('Falha ao sincronizar dados locais com o Supabase.')
+      setSyncReport({
+        localCoursesCount: 0,
+        localDisciplinesCount: 0,
+        localLessonsCount: 0,
+        coursesSynced: 0,
+        disciplinesSynced: 0,
+        lessonsSynced: 0,
+        errors: [err instanceof Error ? err.message : 'Falha inesperada na sincronização.'],
+      })
     } finally {
       setIsSyncingCloud(false)
     }
@@ -325,6 +328,45 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
           </button>
         </div>
       </div>
+
+      {/* Relatório Persistente de Sincronização com o Supabase */}
+      {syncReport && (
+        <div
+          className={`p-4 rounded-2xl border text-xs flex items-start justify-between gap-4 ${
+            syncReport.errors.length > 0
+              ? 'bg-red-50 border-red-200 text-red-900'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          }`}
+        >
+          <div className="space-y-1">
+            <p className="font-bold">
+              Resultado da Sincronização com o Supabase:
+            </p>
+            <p>
+              Locais encontrados no navegador: <strong>{syncReport.localCoursesCount}</strong> cursos,{' '}
+              <strong>{syncReport.localDisciplinesCount}</strong> disciplinas,{' '}
+              <strong>{syncReport.localLessonsCount}</strong> aulas. | Enviados agora:{' '}
+              <strong>{syncReport.coursesSynced}</strong> cursos,{' '}
+              <strong>{syncReport.disciplinesSynced}</strong> disciplinas,{' '}
+              <strong>{syncReport.lessonsSynced}</strong> aulas.
+            </p>
+            {syncReport.errors.length > 0 && (
+              <ul className="list-disc pl-4 text-red-700 font-semibold space-y-0.5 pt-1">
+                {syncReport.errors.map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSyncReport(null)}
+            className="px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white text-slate-700 font-semibold border border-slate-200 cursor-pointer shrink-0"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
 
       {/* Barra de Filtros e Busca */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">

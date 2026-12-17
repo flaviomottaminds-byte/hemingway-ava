@@ -19,6 +19,9 @@ const STORAGE_KEY_LINKS = 'ava_supabase_course_disciplines'
 const STORAGE_KEY_LESSONS = 'ava_supabase_lessons'
 
 export interface CatalogSyncSummary {
+  localCoursesCount: number
+  localDisciplinesCount: number
+  localLessonsCount: number
   coursesSynced: number
   disciplinesSynced: number
   lessonsSynced: number
@@ -179,6 +182,9 @@ export const catalogSyncService = {
     }
 
     return {
+      localCoursesCount: localCourses.length,
+      localDisciplinesCount: localDisciplines.length,
+      localLessonsCount: localLessons.length,
       coursesSynced,
       disciplinesSynced,
       lessonsSynced,
