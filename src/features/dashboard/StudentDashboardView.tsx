@@ -13,6 +13,7 @@ import {
 import type { Course, UserProfile, ActiveView } from '../../types'
 import { studentEnrollmentService } from '../../services/studentEnrollmentService'
 import type { EnrolledCourseView } from '../../services/studentEnrollmentService'
+import { courseService } from '../../services/courseService'
 import { CompletionStatementModal } from '../../components/certificate/CompletionStatementModal'
 
 interface StudentDashboardViewProps {
@@ -37,7 +38,23 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
       setLoadingEnrollments(true)
       try {
         const studentId = user.id || 'usr-student-01'
-        const list = await studentEnrollmentService.getStudentEnrollments(studentId)
+        let list = await studentEnrollmentService.getStudentEnrollments(studentId)
+
+        // Administradores e professores podem acessar todos os cursos na vitrine sem precisar de matrícula
+        if (list.length === 0 && (user.role === 'admin' || user.role === 'teacher')) {
+          const allCourses = await courseService.getCourses()
+          list = allCourses.map((course) => ({
+            enrollment: {
+              id: `admin-preview-${course.id}`,
+              student_id: studentId,
+              course_id: course.id,
+              status: 'active',
+              enrolled_at: course.created_at || new Date().toISOString(),
+            },
+            course,
+          }))
+        }
+
         setEnrolledCourses(list)
       } catch (err) {
         console.warn('Erro ao buscar matrículas do aluno:', err)
@@ -46,7 +63,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
       }
     }
     loadEnrollments()
-  }, [user.id])
+  }, [user.id, user.role])
 
   const totalEnrolled = enrolledCourses.length
   const totalCompletedHours = enrolledCourses.reduce(
