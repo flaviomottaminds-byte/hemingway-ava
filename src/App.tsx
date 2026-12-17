@@ -382,7 +382,7 @@ export function App() {
     setCurrentUser(userObj)
     setCurrentRole(finalRole)
     setIsAuthenticated(true)
-    if (!preserveCurrentView) {
+    if (!preserveCurrentView || (finalRole !== 'student' && currentRole === 'student')) {
       setActiveView(finalRole === 'student' ? 'dashboard' : 'teacher-courses')
     }
     localStorage.setItem('hemingway_auth_profile', JSON.stringify(userObj))
