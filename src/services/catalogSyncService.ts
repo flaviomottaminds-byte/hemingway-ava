@@ -66,7 +66,18 @@ export const catalogSyncService = {
     )
     const courseIdMap = new Map<string, string>()
 
+    // Deduplica cursos locais por título para não enviar cópias geradas por tentativas anteriores
+    const uniqueLocalCourses: SupabaseCourse[] = []
+    const seenLocalTitles = new Set<string>()
     for (const c of localCourses) {
+      const key = c.title.trim().toLowerCase()
+      if (!seenLocalTitles.has(key)) {
+        seenLocalTitles.add(key)
+        uniqueLocalCourses.push(c)
+      }
+    }
+
+    for (const c of uniqueLocalCourses) {
       const existingId = remoteCourseByTitle.get(c.title.trim().toLowerCase())
       if (existingId) {
         courseIdMap.set(c.id, existingId)
@@ -181,8 +192,20 @@ export const catalogSyncService = {
       }
     }
 
+    if (errors.length === 0) {
+      try {
+        // Remove cópias locais antigas para que o app passe a ler apenas os registros oficiais do Supabase
+        localStorage.removeItem(STORAGE_KEY_COURSES)
+        localStorage.removeItem(STORAGE_KEY_DISCIPLINES)
+        localStorage.removeItem(STORAGE_KEY_LINKS)
+        localStorage.removeItem(STORAGE_KEY_LESSONS)
+      } catch {
+        // ignore
+      }
+    }
+
     return {
-      localCoursesCount: localCourses.length,
+      localCoursesCount: uniqueLocalCourses.length,
       localDisciplinesCount: localDisciplines.length,
       localLessonsCount: localLessons.length,
       coursesSynced,
