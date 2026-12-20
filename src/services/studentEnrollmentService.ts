@@ -94,7 +94,9 @@ class StudentEnrollmentService {
               phone: String(item.phone || '+1 (407) 555-0100'),
               avatar_url:
                 String(item.avatar_url || '') ||
-                `https://images.unsplash.com/photo-${1534528741775 + idx * 50}?auto=format&fit=crop&w=250&q=80`,
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  String(item.name || 'Aluno'),
+                )}&background=0F1B2F&color=C59E5D`,
               status: (item.status as StudentStatus) || 'active',
               temporary_password: String(item.temporary_password || 'Pass2026@Aluno'),
               created_at: String(item.created_at || new Date().toISOString()),
@@ -208,6 +210,58 @@ class StudentEnrollmentService {
     const updated = [newStudent, ...list]
     this.saveStudents(updated)
     return newStudent
+  }
+
+  /**
+   * Força a criação/liberação do acesso de um aluno já cadastrado no Supabase Auth
+   * sem precisar excluir ou recriar o registro do aluno.
+   */
+  async provisionStudentAuthAccess(
+    student: SupabaseStudent,
+    customPassword?: string,
+  ): Promise<{ password: string; alreadyExists: boolean }> {
+    const cleanEmail = student.email.trim().toLowerCase()
+    const password =
+      customPassword?.trim() || student.temporary_password?.trim() || 'Pass2026@Aluno'
+
+    let alreadyExists = false
+    let authUserId: string | null = null
+
+    try {
+      const isolatedClient = createIsolatedAuthClient()
+      const { data: signUpData, error: signUpError } = await isolatedClient.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: {
+            name: student.name.trim(),
+            role: 'aluno',
+          },
+        },
+      })
+
+      if (signUpError) {
+        if (signUpError.message.toLowerCase().includes('already registered')) {
+          alreadyExists = true
+        } else {
+          console.warn('Aviso ao provisionar aluno no Auth:', signUpError)
+        }
+      } else if (signUpData?.user?.id) {
+        authUserId = signUpData.user.id
+      }
+    } catch (err) {
+      console.warn('Exceção ao provisionar aluno no Auth:', err)
+    }
+
+    if (authUserId && student.id !== authUserId) {
+      try {
+        await supabase.from('profiles').update({ id: authUserId }).eq('id', student.id)
+      } catch {
+        // prossegue
+      }
+    }
+
+    return { password, alreadyExists }
   }
 
   /**

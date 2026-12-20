@@ -16,6 +16,12 @@ import {
   Database,
   Filter,
   Award,
+  KeyRound,
+  Copy,
+  Check,
+  Globe,
+  MessageCircle,
+  X,
 } from 'lucide-react'
 import type { SupabaseStudent } from '../../types'
 import { studentEnrollmentService } from '../../services/studentEnrollmentService'
@@ -43,6 +49,18 @@ export const TeacherStudentsManagementView: React.FC = () => {
   // Modal de Declaração de Conclusão de Curso
   const [statementStudent, setStatementStudent] = useState<SupabaseStudent | null>(null)
   const [isStatementOpen, setIsStatementOpen] = useState(false)
+
+  // Modal de Envio / Liberação de Acesso para Aluno Existente
+  const [accessModalData, setAccessModalData] = useState<{
+    name: string
+    email: string
+    phone: string
+    password: string
+    url: string
+    alreadyExists: boolean
+  } | null>(null)
+  const [isProvisioningAccessId, setIsProvisioningAccessId] = useState<string | null>(null)
+  const [copiedAccessField, setCopiedAccessField] = useState<string | null>(null)
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -112,6 +130,38 @@ export const TeacherStudentsManagementView: React.FC = () => {
   const handleOpenEnrollmentsModal = (student: SupabaseStudent) => {
     setSelectedStudentForEnrollments(student)
     setIsEnrollmentsModalOpen(true)
+  }
+
+  // Forçar criação de login no Supabase Auth + abrir modal de envio para aluno existente
+  const handleSendAccess = async (student: SupabaseStudent) => {
+    setIsProvisioningAccessId(student.id)
+    try {
+      const res = await studentEnrollmentService.provisionStudentAuthAccess(student)
+      setAccessModalData({
+        name: student.name,
+        email: student.email,
+        phone: student.phone,
+        password: res.password,
+        url: window.location.origin,
+        alreadyExists: res.alreadyExists,
+      })
+      setCopiedAccessField(null)
+    } catch (err) {
+      console.error('Erro ao liberar acesso do aluno:', err)
+      showToast('Falha ao liberar acesso do aluno.')
+    } finally {
+      setIsProvisioningAccessId(null)
+    }
+  }
+
+  const handleCopyAccess = async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedAccessField(field)
+      setTimeout(() => setCopiedAccessField(null), 2000)
+    } catch {
+      // ignore
+    }
   }
 
   // Excluir Aluno
@@ -377,29 +427,41 @@ export const TeacherStudentsManagementView: React.FC = () => {
                         </span>
                       </td>
 
-                      {/* Coluna Ações: "Editar Perfil" e "Gerenciar Matrículas" */}
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
+                      {/* Coluna Ações */}
+                      <td className="px-4 py-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {/* Liberar / Enviar Acesso */}
+                          <button
+                            type="button"
+                            onClick={() => handleSendAccess(student)}
+                            disabled={isProvisioningAccessId === student.id}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                            title="Liberar login no Supabase e enviar URL/senha por WhatsApp ou E-mail"
+                          >
+                            <KeyRound className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>{isProvisioningAccessId === student.id ? 'Gerando...' : 'Acesso'}</span>
+                          </button>
+
                           {/* Editar Perfil */}
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(student)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-all cursor-pointer shadow-2xs hover:border-slate-300"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-all cursor-pointer shadow-2xs hover:border-slate-300"
                             title="Editar dados cadastrais do aluno"
                           >
                             <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                            <span>Editar Perfil</span>
+                            <span>Editar</span>
                           </button>
 
                           {/* Gerenciar Matrículas */}
                           <button
                             type="button"
                             onClick={() => handleOpenEnrollmentsModal(student)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50/80 hover:bg-blue-100 border border-blue-200/80 rounded-xl transition-all cursor-pointer shadow-2xs"
                             title="Gerenciar cursos em que o aluno está matriculado"
                           >
                             <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Gerenciar Matrículas</span>
+                            <span>Matrículas</span>
                           </button>
 
                           {/* Emitir Declaração de Conclusão */}
@@ -409,7 +471,7 @@ export const TeacherStudentsManagementView: React.FC = () => {
                               setStatementStudent(student)
                               setIsStatementOpen(true)
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#0F1B2F] bg-[#FAF8F2] hover:bg-[#EADBBE]/50 border border-[#C59E5D]/40 rounded-xl transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0F1B2F] bg-[#FAF8F2] hover:bg-[#EADBBE]/50 border border-[#C59E5D]/40 rounded-xl transition-all cursor-pointer shadow-2xs"
                             title="Emitir Declaração de Conclusão oficial para este aluno"
                           >
                             <Award className="w-3.5 h-3.5 text-[#C59E5D]" />
@@ -487,6 +549,205 @@ export const TeacherStudentsManagementView: React.FC = () => {
         }
         courseTitle="Formação Geral Hemingway School"
       />
+
+      {/* ================= 5. MODAL DE LIBERAÇÃO / ENVIO DE ACESSO ================= */}
+      {accessModalData && (() => {
+        const shareText = [
+          `Olá ${accessModalData.name}! Seu acesso de aluno à Hemingway School foi liberado:`,
+          `🔗 URL de Acesso: ${accessModalData.url}`,
+          `📧 Login: ${accessModalData.email}`,
+          `🔑 Senha Provisória: ${accessModalData.password}`,
+        ].join('\n')
+
+        const rawDigits = accessModalData.phone.replace(/\D/g, '')
+        const waDigits =
+          rawDigits.length >= 10 && rawDigits.length <= 11 && !rawDigits.startsWith('55')
+            ? `55${rawDigits}`
+            : rawDigits
+        const waHref =
+          waDigits.length >= 10
+            ? `https://wa.me/${waDigits}?text=${encodeURIComponent(shareText)}`
+            : `https://wa.me/?text=${encodeURIComponent(shareText)}`
+
+        const mailHref = `mailto:${encodeURIComponent(accessModalData.email)}?subject=${encodeURIComponent(
+          'Seu acesso à Hemingway School (AVA)',
+        )}&body=${encodeURIComponent(shareText)}`
+
+        return (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-emerald-50 via-white to-blue-50/40 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <KeyRound className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      Acesso Liberado para o Aluno!
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {accessModalData.name}
+                      {accessModalData.alreadyExists
+                        ? ' • Conta já registrada no Supabase Auth'
+                        : ' • Credencial criada no Supabase Auth'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAccessModalData(null)}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        URL de Acesso
+                      </span>
+                      <span className="text-xs font-mono text-slate-800 truncate block">
+                        {accessModalData.url}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAccess(accessModalData.url, 'url')}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+                  >
+                    {copiedAccessField === 'url' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copiar</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Login (E-mail)
+                      </span>
+                      <span className="text-xs font-mono text-slate-800 truncate block">
+                        {accessModalData.email}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAccess(accessModalData.email, 'email')}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+                  >
+                    {copiedAccessField === 'email' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copiar</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <KeyRound className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Senha Provisória
+                      </span>
+                      <span className="text-xs font-mono font-bold text-slate-900 truncate block">
+                        {accessModalData.password}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAccess(accessModalData.password, 'password')}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+                  >
+                    {copiedAccessField === 'password' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copiar</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopyAccess(shareText, 'all')}
+                  className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-[#0F1B2F] hover:bg-[#1C2E4A] text-[#FAF8F2] border border-[#C59E5D]/50 shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  {copiedAccessField === 'all' ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-400" />
+                      <span>Tudo Copiado (Login, Senha e URL)!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 text-[#C59E5D]" />
+                      <span>Copiar Tudo (Login, Senha e URL)</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#1EBE5D] text-white shadow-sm flex items-center justify-center gap-2 transition"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Enviar via WhatsApp</span>
+                  </a>
+
+                  <a
+                    href={mailHref}
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center gap-2 transition"
+                  >
+                    <Mail className="w-4 h-4 shrink-0" />
+                    <span>Enviar por E-mail</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setAccessModalData(null)}
+                  className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition cursor-pointer"
+                >
+                  Concluir e Fechar
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
