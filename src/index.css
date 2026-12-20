@@ -61,8 +61,8 @@
 /* Print optimization for Certificate / Completion Statement */
 @media print {
   @page {
-    size: auto;
-    margin: 8mm;
+    size: A4 portrait;
+    margin: 6mm;
   }
 
   html, body {
@@ -71,6 +71,11 @@
     background-color: #FAF8F2 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  * {
+    transform: none !important;
+    backdrop-filter: none !important;
   }
 
   body * {
@@ -89,7 +94,8 @@
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 8px !important;
+    zoom: 0.82;
     background-color: #FAF8F2 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
