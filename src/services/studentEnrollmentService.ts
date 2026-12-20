@@ -6,7 +6,7 @@ import type {
   EnrollmentStatus,
 } from '../types'
 import { courseService } from './courseService'
-import { supabase } from '../lib/supabase'
+import { supabase, createIsolatedAuthClient } from '../lib/supabase'
 
 const STORAGE_KEY_STUDENTS = 'ava_supabase_students_directory'
 const STORAGE_KEY_ENROLLMENTS = 'ava_supabase_enrollments'
@@ -132,35 +132,67 @@ class StudentEnrollmentService {
   async createStudent(dto: CreateStudentDTO): Promise<SupabaseStudent> {
     const list = this.loadStudents()
 
+    const cleanEmail = dto.email.trim().toLowerCase()
+    const tempPassword = dto.temporary_password?.trim() || 'Pass2026@Aluno'
+
     const newStudent: SupabaseStudent = {
       id: `std-${Date.now().toString(36)}`,
       name: dto.name.trim(),
-      email: dto.email.trim().toLowerCase(),
+      email: cleanEmail,
       document_id: dto.document_id.trim(),
       document_type: 'Passaporte',
       document_number: dto.document_id.trim(),
       phone: dto.phone.trim(),
       status: dto.status || 'active',
-      temporary_password: dto.temporary_password || 'Pass2026@Aluno',
+      temporary_password: tempPassword,
       avatar_url:
         dto.avatar_url?.trim() ||
-        `https://images.unsplash.com/photo-${1534528741775 + Math.floor(Math.random() * 5000)}?auto=format&fit=crop&w=250&q=80`,
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(
+          dto.name.trim(),
+        )}&background=0F1B2F&color=C59E5D`,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
 
     try {
+      // 1. Cria a conta real do aluno no Supabase Auth (cliente isolado para não derrubar sessão do admin)
+      let authUserId: string | null = null
+      try {
+        const isolatedClient = createIsolatedAuthClient()
+        const { data: signUpData, error: signUpError } = await isolatedClient.auth.signUp({
+          email: cleanEmail,
+          password: tempPassword,
+          options: {
+            data: {
+              name: dto.name.trim(),
+              role: 'aluno',
+            },
+          },
+        })
+        if (signUpError) {
+          console.warn('Aviso ao criar aluno no Supabase Auth:', signUpError)
+        } else if (signUpData?.user?.id) {
+          authUserId = signUpData.user.id
+        }
+      } catch (authErr) {
+        console.warn('Exceção ao criar aluno no Supabase Auth:', authErr)
+      }
+
+      // 2. Grava o perfil na tabela profiles vinculando o mesmo UUID do Auth
+      const profilePayload: Record<string, unknown> = {
+        name: dto.name.trim(),
+        email: cleanEmail,
+        role: 'aluno',
+        document_type: 'Passaporte',
+        document_number: dto.document_id.trim(),
+      }
+      if (authUserId) {
+        profilePayload.id = authUserId
+      }
+
       const { data, error } = await supabase
         .from('profiles')
-        .insert([
-          {
-            name: dto.name.trim(),
-            email: dto.email.trim().toLowerCase(),
-            role: 'aluno',
-            document_type: 'Passaporte',
-            document_number: dto.document_id.trim(),
-          },
-        ])
+        .upsert([profilePayload])
         .select()
         .single()
 

@@ -93,13 +93,13 @@ export const TeacherStudentsManagementView: React.FC = () => {
         )
         setStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
         showToast(`Perfil de "${updated.name}" atualizado no Supabase!`)
+        setIsFormModalOpen(false)
+        setSelectedStudentForEdit(null)
       } else {
         const created = await studentEnrollmentService.createStudent(dto)
         setStudents((prev) => [created, ...prev])
         showToast(`Novo aluno "${created.name}" cadastrado com sucesso!`)
       }
-      setIsFormModalOpen(false)
-      setSelectedStudentForEdit(null)
     } catch (err) {
       console.error('Erro ao salvar aluno:', err)
       showToast('Falha ao processar cadastro no banco.')
