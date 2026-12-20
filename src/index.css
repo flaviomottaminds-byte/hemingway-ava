@@ -93,14 +93,24 @@
     top: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-height: 100vh !important;
     margin: 0 !important;
     padding: 8px !important;
-    zoom: 0.82;
+    display: flex !important;
+    flex-direction: column !important;
     background-color: #FAF8F2 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     box-shadow: none !important;
     border: none !important;
+  }
+
+  #hemingway-certificate-print > div,
+  #hemingway-certificate-print > div > div {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
   }
 
   /* Hide navigation, buttons, dev toggles, modal headers */

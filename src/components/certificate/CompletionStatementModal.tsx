@@ -186,11 +186,29 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
           if (clonedEl) {
             clonedEl.style.width = '900px'
             clonedEl.style.maxWidth = '900px'
+            clonedEl.style.minHeight = '1272px'
             clonedEl.style.margin = '0'
-            clonedEl.style.padding = '36px'
+            clonedEl.style.padding = '32px'
             clonedEl.style.boxSizing = 'border-box'
             clonedEl.style.overflow = 'visible'
+            clonedEl.style.display = 'flex'
+            clonedEl.style.flexDirection = 'column'
             clonedEl.style.fontFamily = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif'
+
+            const outerFrame = clonedEl.firstElementChild as HTMLElement | null
+            if (outerFrame) {
+              outerFrame.style.flex = '1'
+              outerFrame.style.display = 'flex'
+              outerFrame.style.flexDirection = 'column'
+              const innerFrame = outerFrame.firstElementChild as HTMLElement | null
+              if (innerFrame) {
+                innerFrame.style.flex = '1'
+                innerFrame.style.display = 'flex'
+                innerFrame.style.flexDirection = 'column'
+                innerFrame.style.justifyContent = 'space-between'
+                innerFrame.style.padding = '48px 44px'
+              }
+            }
           }
         },
       })
