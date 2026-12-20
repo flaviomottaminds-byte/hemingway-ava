@@ -179,14 +179,18 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
         windowWidth: 1024,
         logging: false,
         onclone: (clonedDoc) => {
+          // Remove folhas de estilo Tailwind v4 (oklch/@layer) que quebram o parser do html2canvas
+          clonedDoc.querySelectorAll('style, link[rel="stylesheet"]').forEach((el) => el.remove())
+
           const clonedEl = clonedDoc.getElementById('hemingway-certificate-print')
           if (clonedEl) {
             clonedEl.style.width = '900px'
             clonedEl.style.maxWidth = '900px'
             clonedEl.style.margin = '0'
-            clonedEl.style.padding = '40px'
+            clonedEl.style.padding = '36px'
             clonedEl.style.boxSizing = 'border-box'
             clonedEl.style.overflow = 'visible'
+            clonedEl.style.fontFamily = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif'
           }
         },
       })
@@ -312,114 +316,258 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
         {/* ======================================================== */}
         {/* ÁREA DO DOCUMENTO FORMAL (IMPRESSÃO A4 PAISAGEM/RETRATO) */}
         {/* ======================================================== */}
-        <div id="hemingway-certificate-print" className="p-6 sm:p-10 md:p-12 print:p-8 bg-[#FAF8F2] text-[#1C2E4A]">
+        <div
+          id="hemingway-certificate-print"
+          className="p-6 sm:p-10 md:p-12 print:p-8 bg-[#FAF8F2] text-[#1C2E4A]"
+          style={{ backgroundColor: '#FAF8F2', color: '#1C2E4A', boxSizing: 'border-box' }}
+        >
           {/* MOLDURA DUPLA FORMAL (Azul Marinho #0F1B2F externo + Dourado #C59E5D interno) */}
-          <div className="relative border-4 sm:border-8 border-[#0F1B2F] p-4 sm:p-8 bg-[#FAF8F2] rounded-2xl shadow-inner">
-            
+          <div
+            className="relative border-4 sm:border-8 border-[#0F1B2F] p-4 sm:p-8 bg-[#FAF8F2] rounded-2xl shadow-inner"
+            style={{
+              position: 'relative',
+              border: '8px solid #0F1B2F',
+              padding: '28px',
+              backgroundColor: '#FAF8F2',
+              borderRadius: '16px',
+            }}
+          >
             {/* Filete Interno Dourado com Cantos Decorativos */}
-            <div className="border sm:border-2 border-[#C59E5D] p-6 sm:p-10 relative">
-              
-              {/* Ornamento no Canto Superior Esquerdo */}
-              <div className="absolute -top-3 -left-3 w-6 h-6 border-t-4 border-l-4 border-[#C59E5D] bg-[#FAF8F2]" />
-              {/* Ornamento no Canto Superior Direito */}
-              <div className="absolute -top-3 -right-3 w-6 h-6 border-t-4 border-r-4 border-[#C59E5D] bg-[#FAF8F2]" />
-              {/* Ornamento no Canto Inferior Esquerdo */}
-              <div className="absolute -bottom-3 -left-3 w-6 h-6 border-b-4 border-l-4 border-[#C59E5D] bg-[#FAF8F2]" />
-              {/* Ornamento no Canto Inferior Direito */}
-              <div className="absolute -bottom-3 -right-3 w-6 h-6 border-b-4 border-r-4 border-[#C59E5D] bg-[#FAF8F2]" />
+            <div
+              className="border sm:border-2 border-[#C59E5D] p-6 sm:p-10 relative"
+              style={{
+                position: 'relative',
+                border: '2px solid #C59E5D',
+                padding: '36px',
+              }}
+            >
+              {/* Ornamentos nos 4 cantos */}
+              <div
+                className="absolute -top-3 -left-3 w-6 h-6 border-t-4 border-l-4 border-[#C59E5D] bg-[#FAF8F2]"
+                style={{ position: 'absolute', top: '-12px', left: '-12px', width: '24px', height: '24px', borderTop: '4px solid #C59E5D', borderLeft: '4px solid #C59E5D', backgroundColor: '#FAF8F2' }}
+              />
+              <div
+                className="absolute -top-3 -right-3 w-6 h-6 border-t-4 border-r-4 border-[#C59E5D] bg-[#FAF8F2]"
+                style={{ position: 'absolute', top: '-12px', right: '-12px', width: '24px', height: '24px', borderTop: '4px solid #C59E5D', borderRight: '4px solid #C59E5D', backgroundColor: '#FAF8F2' }}
+              />
+              <div
+                className="absolute -bottom-3 -left-3 w-6 h-6 border-b-4 border-l-4 border-[#C59E5D] bg-[#FAF8F2]"
+                style={{ position: 'absolute', bottom: '-12px', left: '-12px', width: '24px', height: '24px', borderBottom: '4px solid #C59E5D', borderLeft: '4px solid #C59E5D', backgroundColor: '#FAF8F2' }}
+              />
+              <div
+                className="absolute -bottom-3 -right-3 w-6 h-6 border-b-4 border-r-4 border-[#C59E5D] bg-[#FAF8F2]"
+                style={{ position: 'absolute', bottom: '-12px', right: '-12px', width: '24px', height: '24px', borderBottom: '4px solid #C59E5D', borderRight: '4px solid #C59E5D', backgroundColor: '#FAF8F2' }}
+              />
 
               {/* CABEÇALHO COM LOGO E TÍTULO SERIFADO */}
-              <div className="text-center space-y-3 mb-8">
-                <div className="inline-flex justify-center mb-2">
-                  <div className="bg-white px-6 py-2.5 rounded-2xl border border-[#C59E5D]/40 shadow-xs inline-flex items-center justify-center">
+              <div className="text-center space-y-3 mb-8" style={{ textAlign: 'center', marginBottom: '28px' }}>
+                <div className="inline-flex justify-center mb-2" style={{ display: 'inline-flex', justifyContent: 'center', marginBottom: '12px' }}>
+                  <div
+                    className="bg-white px-6 py-2.5 rounded-2xl border border-[#C59E5D]/40 shadow-xs inline-flex items-center justify-center"
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      padding: '10px 24px',
+                      borderRadius: '14px',
+                      border: '1px solid #C59E5D',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
                     <img
                       src="/logo-hemingway.png"
                       alt="Hemingway School"
                       className="h-14 sm:h-16 w-auto object-contain"
+                      style={{ height: '60px', width: 'auto', objectFit: 'contain', display: 'block' }}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <h1 className="font-serif text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0F1B2F] tracking-wider uppercase">
+                  <h1
+                    className="font-serif text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0F1B2F] tracking-wider uppercase"
+                    style={{
+                      fontFamily: 'Georgia, "Times New Roman", serif',
+                      fontSize: '26px',
+                      fontWeight: 800,
+                      color: '#0F1B2F',
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      margin: '0 0 6px 0',
+                    }}
+                  >
                     {content.docTitle}
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#C59E5D] font-semibold tracking-widest uppercase">
+                  <p
+                    className="text-xs sm:text-sm text-[#C59E5D] font-semibold tracking-widest uppercase"
+                    style={{
+                      fontSize: '12px',
+                      color: '#C59E5D',
+                      fontWeight: 600,
+                      letterSpacing: '0.12em',
+                      textTransform: 'uppercase',
+                      margin: 0,
+                    }}
+                  >
                     {content.subTitle}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-center gap-3 pt-1">
-                  <span className="h-px w-16 bg-[#C59E5D]" />
-                  <Award className="w-5 h-5 text-[#C59E5D]" />
-                  <span className="h-px w-16 bg-[#C59E5D]" />
+                <div
+                  className="flex items-center justify-center gap-3 pt-1"
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', paddingTop: '10px' }}
+                >
+                  <span className="h-px w-16 bg-[#C59E5D]" style={{ height: '1px', width: '64px', backgroundColor: '#C59E5D', display: 'inline-block' }} />
+                  <Award className="w-5 h-5 text-[#C59E5D]" style={{ width: '20px', height: '20px', color: '#C59E5D' }} />
+                  <span className="h-px w-16 bg-[#C59E5D]" style={{ height: '1px', width: '64px', backgroundColor: '#C59E5D', display: 'inline-block' }} />
                 </div>
               </div>
 
               {/* CORPO DO TEXTO FORMAL DINÂMICO */}
-              <div className="max-w-2xl mx-auto space-y-6 text-justify text-sm sm:text-base leading-relaxed text-[#1C2E4A]">
-                <p>
+              <div
+                className="max-w-2xl mx-auto space-y-6 text-justify text-sm sm:text-base leading-relaxed text-[#1C2E4A]"
+                style={{
+                  maxWidth: '672px',
+                  margin: '0 auto',
+                  textAlign: 'justify',
+                  fontSize: '15px',
+                  lineHeight: 1.7,
+                  color: '#1C2E4A',
+                }}
+              >
+                <p style={{ margin: '0 0 20px 0' }}>
                   {content.introP1}{' '}
-                  <span className="font-bold text-[#0F1B2F] text-base sm:text-lg border-b border-[#0F1B2F]/40 pb-0.5">
+                  <span
+                    className="font-bold text-[#0F1B2F] text-base sm:text-lg border-b border-[#0F1B2F]/40 pb-0.5"
+                    style={{ fontWeight: 700, color: '#0F1B2F', fontSize: '17px', borderBottom: '1px solid #0F1B2F', paddingBottom: '2px' }}
+                  >
                     {studentName}
                   </span>
                   , {content.introP2}{' '}
-                  <span className="font-semibold text-[#0F1B2F]">
+                  <span className="font-semibold text-[#0F1B2F]" style={{ fontWeight: 600, color: '#0F1B2F' }}>
                     {docTypeLabel} nº {studentDocumentNumber}
                   </span>
                   , {content.introP3}{' '}
-                  <span className="font-semibold text-[#0F1B2F]">{formattedDate}</span>
+                  <span className="font-semibold text-[#0F1B2F]" style={{ fontWeight: 600, color: '#0F1B2F' }}>{formattedDate}</span>
                   , {content.introP4}:
                 </p>
 
                 {/* Nome do Curso em Destaque Solene */}
-                <div className="text-center py-3 px-4 bg-[#FAF8F2] border-y-2 border-[#C59E5D]/60 my-2">
-                  <span className="font-serif text-lg sm:text-2xl font-bold text-[#0F1B2F] tracking-wide block">
+                <div
+                  className="text-center py-3 px-4 bg-[#FAF8F2] border-y-2 border-[#C59E5D]/60 my-2"
+                  style={{
+                    textAlign: 'center',
+                    padding: '14px 16px',
+                    backgroundColor: '#FAF8F2',
+                    borderTop: '2px solid #C59E5D',
+                    borderBottom: '2px solid #C59E5D',
+                    margin: '16px 0',
+                  }}
+                >
+                  <span
+                    className="font-serif text-lg sm:text-2xl font-bold text-[#0F1B2F] tracking-wide block"
+                    style={{
+                      fontFamily: 'Georgia, "Times New Roman", serif',
+                      fontSize: '22px',
+                      fontWeight: 700,
+                      color: '#0F1B2F',
+                      display: 'block',
+                    }}
+                  >
                     {activeCourseTitle}
                   </span>
-                  <span className="text-xs text-[#C59E5D] font-medium tracking-wider uppercase mt-1 block">
+                  <span
+                    className="text-xs text-[#C59E5D] font-medium tracking-wider uppercase mt-1 block"
+                    style={{
+                      fontSize: '11px',
+                      color: '#C59E5D',
+                      fontWeight: 600,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      marginTop: '4px',
+                      display: 'block',
+                    }}
+                  >
                     {content.introP5}
                   </span>
                 </div>
 
                 {/* Parágrafo do Prazo de 60 Dias para Certificado Universitário */}
-                <p className="text-xs sm:text-sm text-[#1C2E4A]/90 italic bg-[#FAF8F2] p-3 rounded-xl border border-[#C59E5D]/20 leading-normal">
+                <p
+                  className="text-xs sm:text-sm text-[#1C2E4A]/90 italic bg-[#FAF8F2] p-3 rounded-xl border border-[#C59E5D]/20 leading-normal"
+                  style={{
+                    fontSize: '13px',
+                    fontStyle: 'italic',
+                    color: '#1C2E4A',
+                    backgroundColor: '#FAF8F2',
+                    padding: '14px',
+                    borderRadius: '10px',
+                    border: '1px solid #C59E5D',
+                    lineHeight: 1.55,
+                    margin: '16px 0 0 0',
+                  }}
+                >
                   {content.p2}
                 </p>
               </div>
 
               {/* RODAPÉ: LOCAL/DATA, ASSINATURA, CÓDIGO E SELO */}
-              <div className="mt-10 sm:mt-12 pt-6 border-t border-[#C59E5D]/40 grid grid-cols-1 sm:grid-cols-3 gap-6 items-end">
-                
+              <div
+                className="mt-10 sm:mt-12 pt-6 border-t border-[#C59E5D]/40 grid grid-cols-1 sm:grid-cols-3 gap-6 items-end"
+                style={{
+                  marginTop: '36px',
+                  paddingTop: '24px',
+                  borderTop: '1px solid #C59E5D',
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 120px 1fr',
+                  gap: '20px',
+                  alignItems: 'end',
+                }}
+              >
                 {/* Esquerda: Local, Data e Código de Autenticação */}
-                <div className="text-left space-y-1 text-xs">
-                  <p className="font-semibold text-[#0F1B2F]">{content.location}</p>
-                  <p className="text-slate-600">{formattedDate}</p>
-                  
-                  <div className="pt-2">
-                    <span className="text-[10px] text-slate-500 uppercase block font-medium">
+                <div className="text-left space-y-1 text-xs" style={{ textAlign: 'left', fontSize: '12px' }}>
+                  <p className="font-semibold text-[#0F1B2F]" style={{ fontWeight: 600, color: '#0F1B2F', margin: '0 0 2px 0' }}>{content.location}</p>
+                  <p className="text-slate-600" style={{ color: '#475569', margin: '0 0 10px 0' }}>{formattedDate}</p>
+
+                  <div className="pt-2" style={{ paddingTop: '6px' }}>
+                    <span
+                      className="text-[10px] text-slate-500 uppercase block font-medium"
+                      style={{ fontSize: '10px', color: '#64748B', textTransform: 'uppercase', display: 'block', fontWeight: 600, marginBottom: '4px' }}
+                    >
                       {content.authCodeLabel}
                     </span>
-                    <span className="font-mono text-[11px] font-bold text-[#0F1B2F] bg-[#FAF8F2] px-2 py-0.5 rounded border border-[#C59E5D]/40 inline-block">
+                    <span
+                      className="font-mono text-[11px] font-bold text-[#0F1B2F] bg-[#FAF8F2] px-2 py-0.5 rounded border border-[#C59E5D]/40 inline-block"
+                      style={{ fontFamily: 'monospace', fontSize: '11px', fontWeight: 700, color: '#0F1B2F', backgroundColor: '#FAF8F2', padding: '3px 8px', borderRadius: '4px', border: '1px solid #C59E5D', display: 'inline-block' }}
+                    >
                       {enrollmentId}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 font-semibold pt-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#C59E5D]" />
+                  <div
+                    className="flex items-center gap-1.5 text-[10px] text-emerald-700 font-semibold pt-1"
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: '#047857', fontWeight: 600, paddingTop: '6px' }}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#C59E5D]" style={{ width: '14px', height: '14px', color: '#C59E5D', flexShrink: 0 }} />
                     <span>{content.verifiedText}</span>
                   </div>
                 </div>
 
                 {/* Centro: Selo Institucional Dourado */}
-                <div className="flex flex-col items-center justify-center">
-                  <div className="w-20 h-20 rounded-full border-2 border-[#C59E5D] p-1 flex items-center justify-center bg-[#FAF8F2] shadow-xs relative">
-                    <div className="w-full h-full rounded-full border border-dashed border-[#C59E5D] flex flex-col items-center justify-center text-center p-1">
-                      <Award className="w-6 h-6 text-[#C59E5D] mb-0.5" />
-                      <span className="text-[7px] font-bold text-[#0F1B2F] leading-tight tracking-wider">
+                <div className="flex flex-col items-center justify-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                  <div
+                    className="w-20 h-20 rounded-full border-2 border-[#C59E5D] p-1 flex items-center justify-center bg-[#FAF8F2] shadow-xs relative"
+                    style={{ width: '80px', height: '80px', borderRadius: '9999px', border: '2px solid #C59E5D', padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF8F2' }}
+                  >
+                    <div
+                      className="w-full h-full rounded-full border border-dashed border-[#C59E5D] flex flex-col items-center justify-center text-center p-1"
+                      style={{ width: '100%', height: '100%', borderRadius: '9999px', border: '1px dashed #C59E5D', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '4px' }}
+                    >
+                      <Award className="w-6 h-6 text-[#C59E5D] mb-0.5" style={{ width: '22px', height: '22px', color: '#C59E5D', marginBottom: '2px' }} />
+                      <span className="text-[7px] font-bold text-[#0F1B2F] leading-tight tracking-wider" style={{ fontSize: '7px', fontWeight: 700, color: '#0F1B2F', lineHeight: 1.2 }}>
                         {content.sealTitle}
                       </span>
-                      <span className="text-[6px] text-[#C59E5D] font-bold leading-none">
+                      <span className="text-[6px] text-[#C59E5D] font-bold leading-none" style={{ fontSize: '6px', color: '#C59E5D', fontWeight: 700, lineHeight: 1 }}>
                         HEMINGWAY
                       </span>
                     </div>
@@ -427,22 +575,26 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
                 </div>
 
                 {/* Direita: Linha de Assinatura Formal */}
-                <div className="text-center sm:text-right space-y-1">
-                  <div className="w-48 sm:ml-auto border-b border-[#0F1B2F] pb-1">
-                    <span className="font-serif italic text-sm text-[#0F1B2F] font-semibold block">
+                <div className="text-center sm:text-right space-y-1" style={{ textAlign: 'right' }}>
+                  <div
+                    className="w-48 sm:ml-auto border-b border-[#0F1B2F] pb-1"
+                    style={{ width: '192px', marginLeft: 'auto', borderBottom: '1px solid #0F1B2F', paddingBottom: '4px', marginBottom: '4px' }}
+                  >
+                    <span
+                      className="font-serif italic text-sm text-[#0F1B2F] font-semibold block"
+                      style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic', fontSize: '14px', color: '#0F1B2F', fontWeight: 600, display: 'block' }}
+                    >
                       Anthony Sterling, Ph.D.
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-[#0F1B2F] leading-tight">
+                  <p className="text-xs font-bold text-[#0F1B2F] leading-tight" style={{ fontSize: '11px', fontWeight: 700, color: '#0F1B2F', margin: '0 0 2px 0' }}>
                     {content.signTitle}
                   </p>
-                  <p className="text-[10px] text-slate-500 leading-tight">
+                  <p className="text-[10px] text-slate-500 leading-tight" style={{ fontSize: '10px', color: '#64748B', margin: 0 }}>
                     {content.signOffice}
                   </p>
                 </div>
-
               </div>
-
             </div>
           </div>
         </div>
