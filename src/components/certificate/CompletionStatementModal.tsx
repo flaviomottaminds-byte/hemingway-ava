@@ -101,9 +101,9 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       introP4: 'todos os requisitos acadêmicos, disciplinas e avaliações do curso',
       introP5: 'promovido pela Hemingway School.',
       p2: 'Informamos que esta declaração atesta a conclusão integral dos estudos com validade imediata, e que o Certificado Universitário definitivo encontra-se em fase de registro e processamento acadêmico, sendo emitido e entregue ao(à) titular no prazo de até 60 (sessenta) dias a contar desta data.',
-      location: 'Orlando, Flórida, Estados Unidos',
-      signTitle: 'Hemingway School – Academic Board / Diretoria Acadêmica',
-      signOffice: 'Office of Academic Records & University Registrar',
+      location: 'Stuart, Flórida, Estados Unidos',
+      signTitle: 'Hemingway School • Brazilian Education LLC',
+      signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
       authCodeLabel: 'Código de Autenticidade Digital:',
       verifiedText: 'Documento Oficial com Validade Imediata',
       sealTitle: 'SELO OFICIAL',
@@ -123,9 +123,9 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       introP4: 'all academic requirements, disciplines, and examinations of the course',
       introP5: 'administered by Hemingway School.',
       p2: 'This statement officially certifies the full and final completion of studies with immediate academic validity. The permanent University Diploma / Certificate is currently undergoing formal registration and academic processing, and will be issued and delivered to the graduate within up to sixty (60) days from this date.',
-      location: 'Orlando, Florida, United States',
-      signTitle: 'Hemingway School – Academic Board / Academic Directorate',
-      signOffice: 'Office of Academic Records & University Registrar',
+      location: 'Stuart, Florida, United States',
+      signTitle: 'Hemingway School • Brazilian Education LLC',
+      signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
       authCodeLabel: 'Digital Verification Code:',
       verifiedText: 'Official Document with Immediate Validity',
       sealTitle: 'OFFICIAL SEAL',
@@ -145,9 +145,9 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       introP4: 'la totalidad de los requisitos académicos, asignaturas y evaluaciones del curso',
       introP5: 'impartido por Hemingway School.',
       p2: 'Hacemos constar que la presente declaración acredita la conclusión integral de los estudios con validez inmediata, encontrándose el Certificado Universitario definitivo en fase de registro y tramitación académica, el cual será expedido y entregado a su titular en un plazo máximo de 60 (sesenta) días a partir de la presente fecha.',
-      location: 'Orlando, Florida, Estados Unidos',
-      signTitle: 'Hemingway School – Academic Board / Dirección Académica',
-      signOffice: 'Office of Academic Records & University Registrar',
+      location: 'Stuart, Florida, Estados Unidos',
+      signTitle: 'Hemingway School • Brazilian Education LLC',
+      signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
       authCodeLabel: 'Código de Autenticidad Digital:',
       verifiedText: 'Documento Oficial con Validez Inmediata',
       sealTitle: 'SELLO OFICIAL',
@@ -602,7 +602,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
                       className="font-serif italic text-sm text-[#0F1B2F] font-semibold block"
                       style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic', fontSize: '14px', color: '#0F1B2F', fontWeight: 600, display: 'block' }}
                     >
-                      Anthony Sterling, Ph.D.
+                      Diretoria Acadêmica • Brazilian Education LLC
                     </span>
                   </div>
                   <p className="text-xs font-bold text-[#0F1B2F] leading-tight" style={{ fontSize: '11px', fontWeight: 700, color: '#0F1B2F', margin: '0 0 2px 0' }}>

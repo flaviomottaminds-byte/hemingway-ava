@@ -39,7 +39,7 @@ export const mockAdminUser: UserProfile = {
   email: 'elena.vasquez@hemingway.school',
   role: 'admin',
   originCountry: 'Brasil',
-  currentCity: 'Orlando, Florida, USA',
+  currentCity: 'Stuart, Florida, USA',
   avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80',
   preferredLanguage: 'pt',
   weeklyGoalHours: 40,
