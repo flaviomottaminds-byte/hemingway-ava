@@ -54,12 +54,28 @@ class StudentAnalyticsService {
           .select('*')
           .in('student_id', studentIds)
 
+        let localEnrollments: Record<string, unknown>[] = []
+        try {
+          const rawLocal = localStorage.getItem('ava_supabase_enrollments')
+          if (rawLocal) localEnrollments = JSON.parse(rawLocal)
+        } catch {
+          // ignore
+        }
+
+        const allEnrollments = [
+          ...((enrollmentsData as Record<string, unknown>[]) || []),
+          ...localEnrollments,
+        ]
+
         const enrollmentsByStudent = new Map<string, Record<string, unknown>[]>()
-        if (enrollmentsData) {
-          for (const enr of enrollmentsData as Record<string, unknown>[]) {
-            const sid = String(enr.student_id || '')
-            if (!enrollmentsByStudent.has(sid)) enrollmentsByStudent.set(sid, [])
-            enrollmentsByStudent.get(sid)!.push(enr)
+        for (const enr of allEnrollments) {
+          const sid = String(enr.student_id || '')
+          if (!sid) continue
+          if (!enrollmentsByStudent.has(sid)) enrollmentsByStudent.set(sid, [])
+          const existingList = enrollmentsByStudent.get(sid)!
+          const cid = String(enr.course_id || '')
+          if (!existingList.some((x) => String(x.course_id || '') === cid)) {
+            existingList.push(enr)
           }
         }
 
