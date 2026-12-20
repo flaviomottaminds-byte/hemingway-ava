@@ -48,6 +48,7 @@ export const TeacherStudentsManagementView: React.FC = () => {
 
   // Modal de Declaração de Conclusão de Curso
   const [statementStudent, setStatementStudent] = useState<SupabaseStudent | null>(null)
+  const [statementCourses, setStatementCourses] = useState<{ id: string; title: string }[]>([])
   const [isStatementOpen, setIsStatementOpen] = useState(false)
 
   // Modal de Envio / Liberação de Acesso para Aluno Existente
@@ -161,6 +162,22 @@ export const TeacherStudentsManagementView: React.FC = () => {
       setTimeout(() => setCopiedAccessField(null), 2000)
     } catch {
       // ignore
+    }
+  }
+
+  const handleOpenStatement = async (student: SupabaseStudent) => {
+    setStatementStudent(student)
+    setStatementCourses([])
+    setIsStatementOpen(true)
+    try {
+      const enrollments = await studentEnrollmentService.getStudentEnrollments(student.id)
+      const mapped = enrollments.map((e) => ({
+        id: e.course.id,
+        title: e.course.title,
+      }))
+      setStatementCourses(mapped)
+    } catch (err) {
+      console.warn('Erro ao carregar cursos matriculados para declaração:', err)
     }
   }
 
@@ -467,10 +484,7 @@ export const TeacherStudentsManagementView: React.FC = () => {
                           {/* Emitir Declaração de Conclusão */}
                           <button
                             type="button"
-                            onClick={() => {
-                              setStatementStudent(student)
-                              setIsStatementOpen(true)
-                            }}
+                            onClick={() => handleOpenStatement(student)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#0F1B2F] bg-[#FAF8F2] hover:bg-[#EADBBE]/50 border border-[#C59E5D]/40 rounded-xl transition-all cursor-pointer shadow-2xs"
                             title="Emitir Declaração de Conclusão oficial para este aluno"
                           >
@@ -541,13 +555,15 @@ export const TeacherStudentsManagementView: React.FC = () => {
         onClose={() => {
           setIsStatementOpen(false)
           setStatementStudent(null)
+          setStatementCourses([])
         }}
         studentName={statementStudent?.name || ''}
         studentDocumentType={statementStudent?.document_type || 'Passaporte'}
         studentDocumentNumber={
           statementStudent?.document_number || statementStudent?.document_id || ''
         }
-        courseTitle="Formação Geral Hemingway School"
+        availableCourses={statementCourses}
+        courseTitle={statementCourses[0]?.title || 'Formação Geral Hemingway School'}
       />
 
       {/* ================= 5. MODAL DE LIBERAÇÃO / ENVIO DE ACESSO ================= */}

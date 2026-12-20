@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Printer,
@@ -19,6 +19,7 @@ interface CompletionStatementModalProps {
   studentDocumentType?: string
   studentDocumentNumber?: string
   courseTitle: string
+  availableCourses?: { id: string; title: string }[]
   completionDate?: string
   enrollmentId?: string
 }
@@ -30,12 +31,23 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
   studentDocumentType = 'Passaporte',
   studentDocumentNumber = 'USA-8839201',
   courseTitle,
+  availableCourses,
   completionDate,
   enrollmentId = 'HEM-8849-2026',
 }) => {
   const { i18n } = useTranslation()
   const currentLang = (i18n.language?.slice(0, 2) as SupportedLanguageCode) || 'pt'
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
+  const [activeCourseTitle, setActiveCourseTitle] = useState(courseTitle)
+
+  useEffect(() => {
+    if (!isOpen) return
+    if (availableCourses && availableCourses.length > 0) {
+      setActiveCourseTitle(availableCourses[0].title)
+    } else {
+      setActiveCourseTitle(courseTitle)
+    }
+  }, [isOpen, courseTitle, availableCourses])
 
   if (!isOpen) return null
 
@@ -164,10 +176,22 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
         useCORS: true,
         allowTaint: true,
         backgroundColor: '#FAF8F2',
+        windowWidth: 1024,
         logging: false,
+        onclone: (clonedDoc) => {
+          const clonedEl = clonedDoc.getElementById('hemingway-certificate-print')
+          if (clonedEl) {
+            clonedEl.style.width = '900px'
+            clonedEl.style.maxWidth = '900px'
+            clonedEl.style.margin = '0'
+            clonedEl.style.padding = '40px'
+            clonedEl.style.boxSizing = 'border-box'
+            clonedEl.style.overflow = 'visible'
+          }
+        },
       })
 
-      const imgData = canvas.toDataURL('image/jpeg', 0.98)
+      const imgData = canvas.toDataURL('image/png')
       const pdf = new jsPDF({
         orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
         unit: 'mm',
@@ -178,7 +202,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       const pageHeight = pdf.internal.pageSize.getHeight()
 
       // Margem segura
-      const margin = 10
+      const margin = 8
       const availWidth = pageWidth - margin * 2
       const availHeight = pageHeight - margin * 2
 
@@ -192,8 +216,12 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       const x = (pageWidth - renderWidth) / 2
       const y = (pageHeight - renderHeight) / 2
 
-      pdf.addImage(imgData, 'JPEG', x, y, renderWidth, renderHeight)
-      pdf.save('Declaracao-Conclusao-Hemingway-School.pdf')
+      pdf.addImage(imgData, 'PNG', x, y, renderWidth, renderHeight)
+      const safeName = (activeCourseTitle || 'Hemingway-School')
+        .replace(/[^a-zA-Z0-9À-ÿ\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-')
+      pdf.save(`Declaracao-Conclusao-${safeName}.pdf`)
     } catch (err) {
       console.error('Erro na geração do PDF:', err)
       window.print()
@@ -223,7 +251,22 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
           </div>
 
           {/* BOTÕES DE AÇÃO DESTACADOS */}
-          <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto">
+            {availableCourses && availableCourses.length > 1 && (
+              <select
+                value={activeCourseTitle}
+                onChange={(e) => setActiveCourseTitle(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-[#1C2E4A] text-[#FAF8F2] border border-[#C59E5D]/50 text-xs font-semibold outline-none cursor-pointer max-w-[220px]"
+                title="Selecionar curso matriculado"
+              >
+                {availableCourses.map((c) => (
+                  <option key={c.id} value={c.title}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            )}
+
             {/* Botão 1 (Principal): Dourado #C59E5D com texto #0F1B2F */}
             <button
               type="button"
@@ -332,7 +375,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
                 {/* Nome do Curso em Destaque Solene */}
                 <div className="text-center py-3 px-4 bg-[#FAF8F2] border-y-2 border-[#C59E5D]/60 my-2">
                   <span className="font-serif text-lg sm:text-2xl font-bold text-[#0F1B2F] tracking-wide block">
-                    {courseTitle}
+                    {activeCourseTitle}
                   </span>
                   <span className="text-xs text-[#C59E5D] font-medium tracking-wider uppercase mt-1 block">
                     {content.introP5}
