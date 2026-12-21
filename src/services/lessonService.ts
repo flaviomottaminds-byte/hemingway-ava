@@ -665,9 +665,13 @@ class SupabaseLessonService {
         newLesson.id = String(data.id || newLesson.id)
       } else if (error) {
         console.warn('Erro ao inserir aula no Supabase:', error)
+        throw new Error(`Erro Supabase (${error.code || 'INSERT'}): ${error.message}`)
       }
     } catch (err) {
       console.warn('Falha na requisição de inserção de aula no Supabase:', err)
+      if (err instanceof Error && err.message.startsWith('Erro Supabase')) {
+        throw err
+      }
     }
 
     const list = this.loadLessons()

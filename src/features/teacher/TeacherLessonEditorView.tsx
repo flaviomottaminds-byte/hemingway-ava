@@ -638,7 +638,11 @@ export const TeacherLessonEditorView: React.FC<TeacherLessonEditorViewProps> = (
       }, 4500)
     } catch (err) {
       console.error('Erro ao salvar aula:', err)
-      showToast('Falha ao gravar aula no banco de dados.')
+      showToast(
+        err instanceof Error
+          ? err.message
+          : 'Falha ao gravar aula no banco de dados.',
+      )
     } finally {
       setIsSubmitting(false)
     }
