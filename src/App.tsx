@@ -91,9 +91,20 @@ export function App() {
   })
 
   const isAuthenticatedRef = useRef<boolean>(isAuthenticated)
+  const currentRoleRef = useRef<'student' | 'teacher' | 'admin'>(currentRole)
+  const currentUserIdRef = useRef<string>(currentUser?.id || '')
+
   useEffect(() => {
     isAuthenticatedRef.current = isAuthenticated
   }, [isAuthenticated])
+
+  useEffect(() => {
+    currentRoleRef.current = currentRole
+  }, [currentRole])
+
+  useEffect(() => {
+    currentUserIdRef.current = currentUser?.id || ''
+  }, [currentUser?.id])
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -379,10 +390,11 @@ export function App() {
       document_number: String(profileData?.document_number || ''),
     }
 
+    const previousRole = currentRoleRef.current
     setCurrentUser(userObj)
     setCurrentRole(finalRole)
     setIsAuthenticated(true)
-    if (!preserveCurrentView || (finalRole !== 'student' && currentRole === 'student')) {
+    if (!preserveCurrentView || (finalRole !== 'student' && previousRole === 'student')) {
       setActiveView(finalRole === 'student' ? 'dashboard' : 'teacher-courses')
     }
     localStorage.setItem('hemingway_auth_profile', JSON.stringify(userObj))
@@ -456,7 +468,15 @@ export function App() {
           setIsResetPasswordView(true)
           return
         }
-        // Se o usuário já está logado (ex.: voltou para a aba do navegador), preserva a tela e o modal abertos
+        // Se o mesmo usuário já está autenticado na tela, não reexecuta syncUserSession ao trocar de aba/foco
+        if (
+          isAuthenticatedRef.current &&
+          session.user?.id &&
+          currentUserIdRef.current === session.user.id
+        ) {
+          return
+        }
+        // Se o usuário já está logado, preserva a tela e o modal abertos
         const shouldPreserveView =
           isAuthenticatedRef.current || Boolean(sessionStorage.getItem('ava_active_view'))
         await syncUserSession(session, shouldPreserveView)
