@@ -72,6 +72,58 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
 
   const docTypeLabel = normalizeDocTypeToEnglish(studentDocumentType)
 
+  const translateCourseTitleToEnglish = (rawTitle: string): string => {
+    const clean = (rawTitle || '').trim()
+    if (!clean) return 'Hemingway School Program'
+
+    const normalized = clean.toLowerCase()
+
+    const exactMap: Record<string, string> = {
+      'gestão de hospitalidade e serviços': 'Hospitality and Services Management',
+      'gestao de hospitalidade e servicos': 'Hospitality and Services Management',
+      'treinamento equipe interna estude mais': 'Estude Mais Internal Team Training',
+      'segurança alimentar e sanitária': 'Food Safety and Sanitation',
+      'seguranca alimentar e sanitaria': 'Food Safety and Sanitation',
+      'formação geral hemingway school': 'Hemingway School General Program',
+      'formacao geral hemingway school': 'Hemingway School General Program',
+    }
+
+    if (exactMap[normalized]) {
+      return exactMap[normalized]
+    }
+
+    // Tradução automática de termos acadêmicos comuns caso seja um novo curso em PT/ES
+    const termPairs: [RegExp, string][] = [
+      [/\bgest[aã]o\s+de\b/gi, 'Management of'],
+      [/\bcurso\s+de\b/gi, 'Course in'],
+      [/\bintrodu[cç][aã]o\s+[aà]\b/gi, 'Introduction to'],
+      [/\bfundamentos\s+de\b/gi, 'Fundamentals of'],
+      [/\bseguran[cç]a\s+alimentar\b/gi, 'Food Safety'],
+      [/\bsanit[aá]ria\b/gi, 'Sanitation'],
+      [/\bhospitalidade\b/gi, 'Hospitality'],
+      [/\bservi[cç]os\b/gi, 'Services'],
+      [/\batendimento\s+ao\s+cliente\b/gi, 'Customer Service'],
+      [/\btreinamento\b/gi, 'Training'],
+      [/\bequipe\s+interna\b/gi, 'Internal Team'],
+      [/\blideran[cç]a\b/gi, 'Leadership'],
+      [/\bingl[eê]s\b/gi, 'English'],
+      [/\bprofissional\b/gi, 'Professional'],
+      [/\bb[aá]sico\b/gi, 'Basic'],
+      [/\bavan[cç]ado\b/gi, 'Advanced'],
+      [/\bpara\b/gi, 'for'],
+      [/\be\b/gi, 'and'],
+      [/\bde\b/gi, 'of'],
+    ]
+
+    let translated = clean
+    for (const [pattern, replacement] of termPairs) {
+      translated = translated.replace(pattern, replacement)
+    }
+    return translated
+  }
+
+  const englishCourseTitle = translateCourseTitleToEnglish(activeCourseTitle)
+
   // Documento oficial sempre em Inglês (instituição registrada nos EUA)
   const documentContent = {
     docTitle: 'COURSE COMPLETION STATEMENT',
@@ -199,7 +251,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       const y = (pageHeight - renderHeight) / 2
 
       pdf.addImage(imgData, 'PNG', x, y, renderWidth, renderHeight)
-      const safeName = (activeCourseTitle || 'Hemingway-School')
+      const safeName = (englishCourseTitle || 'Hemingway-School')
         .replace(/[^a-zA-Z0-9À-ÿ\s-]/g, '')
         .trim()
         .replace(/\s+/g, '-')
@@ -452,7 +504,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
                       display: 'block',
                     }}
                   >
-                    {activeCourseTitle}
+                    {englishCourseTitle}
                   </span>
                   <span
                     className="text-xs text-[#C59E5D] font-medium tracking-wider uppercase mt-1 block"
