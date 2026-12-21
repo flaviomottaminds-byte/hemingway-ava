@@ -431,11 +431,13 @@ export const TeacherLessonEditorView: React.FC<TeacherLessonEditorViewProps> = (
     setIsUploadingPdf(true)
     try {
       const uploadRes = await lessonService.uploadLessonPdf(file)
-      setPdfUrl(uploadRes.url)
-      setPdfName(uploadRes.name)
       if (uploadRes.error) {
-        showToast(`Aviso Storage: ${uploadRes.error}. Utilizando URL de teste.`)
+        showToast(
+          `Erro ao enviar PDF para a nuvem (${uploadRes.error}). Verifique as permissões do bucket lesson-materials no Supabase.`,
+        )
       } else {
+        setPdfUrl(uploadRes.url)
+        setPdfName(uploadRes.name)
         showToast('PDF enviado com sucesso ao Supabase Storage!')
       }
     } catch (err: any) {

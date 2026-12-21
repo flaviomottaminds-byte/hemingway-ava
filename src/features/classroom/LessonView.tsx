@@ -20,6 +20,7 @@ import {
   BookOpen,
   Sparkles,
   Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import type { Lesson, SupabaseLesson, UserProfile, UsefulLink, AssessmentQuestion } from '../../types'
 import type { SupportedLanguageCode } from '../../locales/i18n'
@@ -233,6 +234,31 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
     setSelectedAnswers({})
     setIsQuizSubmitted(false)
     setResultSavedInDb(false)
+  }
+
+  const isInvalidBlobUrl = Boolean(pdfUrl && pdfUrl.startsWith('blob:'))
+
+  const handleForceDownload = async (url: string, filename: string) => {
+    if (!url || url.startsWith('blob:')) return
+    try {
+      const downloadUrl = url.includes('supabase.co/storage/v1/object/')
+        ? `${url}${url.includes('?') ? '&' : '?'}download=${encodeURIComponent(filename || 'material.pdf')}`
+        : url
+
+      const response = await fetch(downloadUrl)
+      if (!response.ok) throw new Error('Falha ao baixar')
+      const blob = await response.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename || 'material.pdf'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
   }
 
   // Links Úteis e Materiais Complementares da aula
@@ -641,35 +667,51 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
                     </div>
 
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <a
-                        href={pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1C2E4A] hover:bg-[#253e63] text-[#FAF8F2] border border-[#C59E5D]/40 transition-colors shadow-xs"
-                        title="Abrir PDF em nova guia ou tela cheia"
-                      >
-                        <ExternalLink className="w-4 h-4 text-[#C59E5D]" />
-                        <span>Abrir em Nova Guia</span>
-                      </a>
-                      <a
-                        href={pdfUrl}
-                        download={pdfName}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#C59E5D] hover:bg-[#B38C4B] text-[#0F1B2F] shadow-md transition-colors"
-                        title="Baixar Material em PDF"
-                      >
-                        <Download className="w-4 h-4" />
-                        <span>Baixar Apostila (PDF)</span>
-                      </a>
+                      {!isInvalidBlobUrl && (
+                        <>
+                          <a
+                            href={pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#1C2E4A] hover:bg-[#253e63] text-[#FAF8F2] border border-[#C59E5D]/40 transition-colors shadow-xs"
+                            title="Abrir PDF em nova guia ou tela cheia"
+                          >
+                            <ExternalLink className="w-4 h-4 text-[#C59E5D]" />
+                            <span>Abrir em Nova Guia</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleForceDownload(pdfUrl, pdfName)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#C59E5D] hover:bg-[#B38C4B] text-[#0F1B2F] shadow-md transition-colors cursor-pointer"
+                            title="Baixar Material em PDF"
+                          >
+                            <Download className="w-4 h-4" />
+                            <span>Baixar Apostila (PDF)</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  <div className="relative w-full bg-slate-900" style={{ height: '800px' }}>
-                    <iframe
-                      src={`${pdfUrl}#toolbar=1&navpanes=0&scrollbar=1`}
-                      className="w-full h-full border-0"
-                      title={pdfName}
-                    />
-                  </div>
+                  {isInvalidBlobUrl ? (
+                    <div className="p-8 text-center bg-amber-50 border-t border-amber-200 space-y-2">
+                      <AlertCircle className="w-8 h-8 text-amber-600 mx-auto" />
+                      <h4 className="text-sm font-bold text-amber-900">
+                        Arquivo salvo apenas localmente no computador de quem anexou
+                      </h4>
+                      <p className="text-xs text-amber-800 max-w-lg mx-auto">
+                        Este PDF não foi enviado para a nuvem do Supabase (link temporário inválido para outros usuários). Peça para o professor ou administrador reenviar o PDF na edição da aula.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="relative w-full bg-slate-900" style={{ height: '800px' }}>
+                      <iframe
+                        src={`${pdfUrl}#toolbar=1&navpanes=0&scrollbar=1`}
+                        className="w-full h-full border-0"
+                        title={pdfName}
+                      />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-6 space-y-4">
