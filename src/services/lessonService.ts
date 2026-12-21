@@ -607,58 +607,40 @@ class SupabaseLessonService {
         insertPayload.exam_drive_url = dto.exam_drive_url.trim()
       }
 
-      let { data, error } = await supabase
-        .from('lessons')
-        .insert([insertPayload])
-        .select()
-        .single()
-
-      if (error && (error.code === '42703' || error.message?.includes('exam_drive_url'))) {
-        delete insertPayload.exam_drive_url
-        const retry = await supabase
-          .from('lessons')
-          .insert([insertPayload])
-          .select()
-          .single()
-        data = retry.data
-        error = retry.error
+      const extractMissingColumn = (err: { code?: string; message?: string } | null): string | null => {
+        if (!err) return null
+        const msg = err.message || ''
+        if (err.code === 'PGRST204' || err.code === '42703' || msg.includes('schema cache') || msg.includes('does not exist')) {
+          const m1 = msg.match(/'([^']+)' column/)
+          if (m1?.[1]) return m1[1]
+          const m2 = msg.match(/column "([^"]+)"/)
+          if (m2?.[1]) return m2[1]
+        }
+        return null
       }
 
-      if (error && (error.code === '42703' || error.message?.includes('slides_url'))) {
-        delete insertPayload.slides_url
-        delete insertPayload.slides_url_pt
-        delete insertPayload.slides_url_en
-        delete insertPayload.slides_url_es
-        const retry = await supabase
-          .from('lessons')
-          .insert([insertPayload])
-          .select()
-          .single()
-        data = retry.data
-        error = retry.error
-      }
+      let data: Record<string, unknown> | null = null
+      let error: { code?: string; message?: string } | null = null
 
-      if (error && (error.code === '42703' || error.message?.includes('useful_links'))) {
-        delete insertPayload.useful_links
-        const retry = await supabase
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const res = await supabase
           .from('lessons')
           .insert([insertPayload])
           .select()
           .single()
-        data = retry.data
-        error = retry.error
-      }
+        data = res.data
+        error = res.error
+        if (!error) break
 
-      if (error && (error.code === '42703' || error.message?.includes('youtube_url'))) {
-        delete insertPayload.youtube_url
-        insertPayload.video_url = dto.video_url.trim()
-        const retry = await supabase
-          .from('lessons')
-          .insert([insertPayload])
-          .select()
-          .single()
-        data = retry.data
-        error = retry.error
+        const missingCol = extractMissingColumn(error)
+        if (!missingCol || !(missingCol in insertPayload)) break
+
+        if (missingCol === 'youtube_url') {
+          delete insertPayload.youtube_url
+          insertPayload.video_url = dto.video_url.trim()
+        } else {
+          delete insertPayload[missingCol]
+        }
       }
 
       if (!error && data) {
@@ -741,56 +723,47 @@ class SupabaseLessonService {
     }
 
     try {
-      let { error } = await supabase
-        .from('lessons')
-        .update(updatePayload)
-        .eq('id', id)
-
-      if (error && (error.code === '42703' || error.message?.includes('exam_drive_url')) && updatePayload.exam_drive_url !== undefined) {
-        delete updatePayload.exam_drive_url
-        const retry = await supabase
-          .from('lessons')
-          .update(updatePayload)
-          .eq('id', id)
-        error = retry.error
+      const extractMissingColumn = (err: { code?: string; message?: string } | null): string | null => {
+        if (!err) return null
+        const msg = err.message || ''
+        if (err.code === 'PGRST204' || err.code === '42703' || msg.includes('schema cache') || msg.includes('does not exist')) {
+          const m1 = msg.match(/'([^']+)' column/)
+          if (m1?.[1]) return m1[1]
+          const m2 = msg.match(/column "([^"]+)"/)
+          if (m2?.[1]) return m2[1]
+        }
+        return null
       }
 
-      if (error && (error.code === '42703' || error.message?.includes('slides_url'))) {
-        delete updatePayload.slides_url
-        delete updatePayload.slides_url_pt
-        delete updatePayload.slides_url_en
-        delete updatePayload.slides_url_es
-        const retry = await supabase
+      let error: { code?: string; message?: string } | null = null
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const res = await supabase
           .from('lessons')
           .update(updatePayload)
           .eq('id', id)
-        error = retry.error
-      }
+        error = res.error
+        if (!error) break
 
-      if (error && (error.code === '42703' || error.message?.includes('useful_links')) && updatePayload.useful_links !== undefined) {
-        delete updatePayload.useful_links
-        const retry = await supabase
-          .from('lessons')
-          .update(updatePayload)
-          .eq('id', id)
-        error = retry.error
-      }
+        const missingCol = extractMissingColumn(error)
+        if (!missingCol || !(missingCol in updatePayload)) break
 
-      if (error && (error.code === '42703' || error.message?.includes('youtube_url')) && updatePayload.youtube_url !== undefined) {
-        delete updatePayload.youtube_url
-        updatePayload.video_url = dto.video_url?.trim()
-        const retry = await supabase
-          .from('lessons')
-          .update(updatePayload)
-          .eq('id', id)
-        error = retry.error
+        if (missingCol === 'youtube_url') {
+          delete updatePayload.youtube_url
+          updatePayload.video_url = dto.video_url?.trim()
+        } else {
+          delete updatePayload[missingCol]
+        }
       }
 
       if (error) {
         console.warn('Aviso Supabase ao atualizar aula:', error)
+        throw new Error(`Erro Supabase (${error.code || 'UPDATE'}): ${error.message}`)
       }
     } catch (err) {
       console.warn('Erro ao atualizar aula no Supabase:', err)
+      if (err instanceof Error && err.message.startsWith('Erro Supabase')) {
+        throw err
+      }
     }
 
     const youtubeId =
