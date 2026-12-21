@@ -51,114 +51,74 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
 
   if (!isOpen) return null
 
-  // Data formatada conforme idioma
+  // Data oficial sempre em inglês (padrão institucional nos EUA)
   const today = completionDate ? new Date(completionDate) : new Date()
 
-  const formattedDatePT = today.toLocaleDateString('pt-BR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-
-  const formattedDateEN = today.toLocaleDateString('en-US', {
+  const formattedDate = today.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
   })
 
-  const formattedDateES = today.toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const normalizeDocTypeToEnglish = (docType: string): string => {
+    const clean = (docType || '').trim().toLowerCase()
+    if (clean.includes('passaport')) return 'Passport'
+    if (clean.includes('estadual') || clean.includes('state')) return 'State ID'
+    if (clean.includes('driver')) return 'Driver License'
+    if (clean.includes('itin')) return 'ITIN'
+    if (clean.includes('cpf')) return 'CPF (Brazil Tax ID)'
+    return docType || 'Passport'
+  }
 
-  const formattedDate =
-    currentLang === 'en'
-      ? formattedDateEN
-      : currentLang === 'es'
-      ? formattedDateES
-      : formattedDatePT
+  const docTypeLabel = normalizeDocTypeToEnglish(studentDocumentType)
 
-  const docTypeLabel =
-    currentLang === 'en'
-      ? studentDocumentType === 'Passaporte'
-        ? 'Passport'
-        : studentDocumentType
-      : currentLang === 'es'
-      ? studentDocumentType === 'Passaporte'
-        ? 'Pasaporte'
-        : studentDocumentType
-      : studentDocumentType
+  // Documento oficial sempre em Inglês (instituição registrada nos EUA)
+  const documentContent = {
+    docTitle: 'COURSE COMPLETION STATEMENT',
+    subTitle: 'Hemingway School • Academic Board & Degree Registry',
+    introP1: 'We hereby declare, for all relevant academic and professional purposes, that',
+    introP2: 'holder of identification document',
+    introP3: 'has successfully completed on',
+    introP4: 'all academic requirements, disciplines, and examinations of the course',
+    introP5: 'administered by Hemingway School.',
+    p2: 'This statement officially certifies the full and final completion of studies with immediate academic validity. The permanent University Diploma / Certificate is currently undergoing formal registration and academic processing, and will be issued and delivered to the graduate within up to sixty (60) days from this date.',
+    location: 'Stuart, Florida, United States',
+    signTitle: 'Hemingway School • Brazilian Education LLC',
+    signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
+    authCodeLabel: 'Digital Verification Code:',
+    verifiedText: 'Official Document with Immediate Validity',
+    sealTitle: 'OFFICIAL SEAL',
+  }
 
-  // Textos dinâmicos trilíngues
-  const content = {
+  // Botões e barra de controle acompanham o idioma do usuário no painel
+  const uiLabels = {
     pt: {
-      docTitle: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
-      subTitle: 'Hemingway School • Diretoria Acadêmica & Registro de Diplomas',
-      introP1: 'Declaramos, para os devidos fins acadêmicos e profissionais, que',
-      introP2: 'portador(a) do documento',
-      introP3: 'concluiu com êxito, em',
-      introP4: 'todos os requisitos acadêmicos, disciplinas e avaliações do curso',
-      introP5: 'promovido pela Hemingway School.',
-      p2: 'Informamos que esta declaração atesta a conclusão integral dos estudos com validade imediata, e que o Certificado Universitário definitivo encontra-se em fase de registro e processamento acadêmico, sendo emitido e entregue ao(à) titular no prazo de até 60 (sessenta) dias a contar desta data.',
-      location: 'Stuart, Flórida, Estados Unidos',
-      signTitle: 'Hemingway School • Brazilian Education LLC',
-      signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
-      authCodeLabel: 'Código de Autenticidade Digital:',
-      verifiedText: 'Documento Oficial com Validade Imediata',
-      sealTitle: 'SELO OFICIAL',
-      sealSub: 'EXCELÊNCIA ACADÊMICA',
       downloadBtn: 'Baixar em PDF',
       downloadingText: 'Gerando PDF...',
       printBtn: 'Imprimir Declaração',
       closeBtn: 'Fechar',
       badgeNotice: 'Credencial Oficial com Validade Imediata',
+      footerNotice: 'Documento oficial com validade imediata para fins acadêmicos e profissionais.',
     },
     en: {
-      docTitle: 'COURSE COMPLETION STATEMENT',
-      subTitle: 'Hemingway School • Academic Board & Degree Registry',
-      introP1: 'We hereby declare, for all relevant academic and professional purposes, that',
-      introP2: 'holder of identification document',
-      introP3: 'has successfully completed on',
-      introP4: 'all academic requirements, disciplines, and examinations of the course',
-      introP5: 'administered by Hemingway School.',
-      p2: 'This statement officially certifies the full and final completion of studies with immediate academic validity. The permanent University Diploma / Certificate is currently undergoing formal registration and academic processing, and will be issued and delivered to the graduate within up to sixty (60) days from this date.',
-      location: 'Stuart, Florida, United States',
-      signTitle: 'Hemingway School • Brazilian Education LLC',
-      signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
-      authCodeLabel: 'Digital Verification Code:',
-      verifiedText: 'Official Document with Immediate Validity',
-      sealTitle: 'OFFICIAL SEAL',
-      sealSub: 'ACADEMIC EXCELLENCE',
       downloadBtn: 'Download as PDF',
       downloadingText: 'Generating PDF...',
       printBtn: 'Print Statement',
       closeBtn: 'Close',
       badgeNotice: 'Official Credential with Immediate Validity',
+      footerNotice: 'Official document with immediate validity for academic and professional purposes.',
     },
     es: {
-      docTitle: 'DECLARACIÓN DE FINALIZACIÓN DE CURSO',
-      subTitle: 'Hemingway School • Dirección Académica y Registro de Títulos',
-      introP1: 'Declaramos, para todos los fines académicos y profesionales que correspondan, que',
-      introP2: 'titular del documento de identidad',
-      introP3: 'ha completado con éxito, en fecha',
-      introP4: 'la totalidad de los requisitos académicos, asignaturas y evaluaciones del curso',
-      introP5: 'impartido por Hemingway School.',
-      p2: 'Hacemos constar que la presente declaración acredita la conclusión integral de los estudios con validez inmediata, encontrándose el Certificado Universitario definitivo en fase de registro y tramitación académica, el cual será expedido y entregado a su titular en un plazo máximo de 60 (sesenta) días a partir de la presente fecha.',
-      location: 'Stuart, Florida, Estados Unidos',
-      signTitle: 'Hemingway School • Brazilian Education LLC',
-      signOffice: '759 SW Federal Hwy, Suite 304, Stuart, FL 34994 • Doc# L21000524316',
-      authCodeLabel: 'Código de Autenticidad Digital:',
-      verifiedText: 'Documento Oficial con Validez Inmediata',
-      sealTitle: 'SELLO OFICIAL',
-      sealSub: 'EXCELENCIA ACADÉMICA',
       downloadBtn: 'Descargar en PDF',
       downloadingText: 'Generando PDF...',
       printBtn: 'Imprimir Declaración',
       closeBtn: 'Cerrar',
       badgeNotice: 'Credencial Oficial con Validez Inmediata',
+      footerNotice: 'Documento oficial con validez inmediata para fines académicos y profesionales.',
     },
   }[currentLang]
+
+  const content = { ...documentContent, ...uiLabels }
 
   const handlePrint = () => {
     window.print()
@@ -243,7 +203,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
         .replace(/[^a-zA-Z0-9À-ÿ\s-]/g, '')
         .trim()
         .replace(/\s+/g, '-')
-      pdf.save(`Declaracao-Conclusao-${safeName}.pdf`)
+      pdf.save(`Completion-Statement-${safeName}.pdf`)
     } catch (err) {
       console.error('Erro na geração do PDF:', err)
       window.print()
@@ -463,7 +423,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
                   </span>
                   , {content.introP2}{' '}
                   <span className="font-semibold text-[#0F1B2F]" style={{ fontWeight: 600, color: '#0F1B2F' }}>
-                    {docTypeLabel} nº {studentDocumentNumber}
+                    {docTypeLabel} No. {studentDocumentNumber}
                   </span>
                   , {content.introP3}{' '}
                   <span className="font-semibold text-[#0F1B2F]" style={{ fontWeight: 600, color: '#0F1B2F' }}>{formattedDate}</span>
@@ -602,7 +562,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
                       className="font-serif italic text-sm text-[#0F1B2F] font-semibold block"
                       style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic', fontSize: '14px', color: '#0F1B2F', fontWeight: 600, display: 'block' }}
                     >
-                      Diretoria Acadêmica • Brazilian Education LLC
+                      Academic Board • Brazilian Education LLC
                     </span>
                   </div>
                   <p className="text-xs font-bold text-[#0F1B2F] leading-tight" style={{ fontSize: '11px', fontWeight: 700, color: '#0F1B2F', margin: '0 0 2px 0' }}>
@@ -621,7 +581,7 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
         <div className="print:hidden flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-[#0F1B2F] border-t-2 border-[#C59E5D]/60 text-white">
           <div className="flex items-center gap-2 text-xs text-[#EADBBE]/90">
             <ShieldCheck className="w-4 h-4 text-[#C59E5D]" />
-            <span>Documento oficial com validade imediata para fins acadêmicos e profissionais.</span>
+            <span>{content.footerNotice}</span>
           </div>
 
           <div className="flex items-center gap-2.5 ml-auto">
