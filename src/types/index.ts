@@ -1,6 +1,8 @@
 export type ActiveView =
   | 'dashboard'
   | 'classroom'
+  | 'student-curriculum'
+  | 'student-transcript'
   | 'login'
   | 'courses'
   | 'teacher-courses'
@@ -143,6 +145,8 @@ export interface SupabaseLesson {
   materials: LessonAttachment[]
   pdf_url?: string
   pdf_name?: string
+  dossier_pdf_url?: string
+  dossier_pdf_name?: string
   useful_links?: UsefulLink[]
   slides_url?: string
   slides_url_pt?: string
@@ -232,6 +236,8 @@ export interface Lesson {
   materials: LessonMaterial[]
   pdf_url?: string
   pdf_name?: string
+  dossier_pdf_url?: string
+  dossier_pdf_name?: string
   useful_links?: UsefulLink[]
   slides_url?: string
   slides_url_pt?: string

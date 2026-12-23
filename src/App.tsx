@@ -5,6 +5,9 @@ import { Sidebar } from './components/layout/Sidebar'
 import { LoginView } from './features/auth/LoginView'
 import { ResetPasswordView } from './features/auth/ResetPasswordView'
 import { StudentDashboardView } from './features/dashboard/StudentDashboardView'
+import { StudentCurriculumView } from './features/student/StudentCurriculumView'
+import { StudentTranscriptView } from './features/student/StudentTranscriptView'
+import { TranscriptValidationPage } from './features/public/TranscriptValidationPage'
 import { LessonView } from './features/classroom/LessonView'
 import { TeacherCourseManagementView } from './features/teacher/TeacherCourseManagementView'
 import { TeacherCurriculumManagementView } from './features/teacher/TeacherCurriculumManagementView'
@@ -587,6 +590,15 @@ export function App() {
     )
   }
 
+  // Rota pública de validação de Histórico Escolar (/validar-historico/:code)
+  const validationMatch =
+    typeof window !== 'undefined'
+      ? window.location.pathname.match(/^\/validar-historico\/([^/]+)$/i)
+      : null
+  if (validationMatch && validationMatch[1]) {
+    return <TranscriptValidationPage code={decodeURIComponent(validationMatch[1])} />
+  }
+
   // Se o usuário não estiver autenticado, exibe a Tela de Login LIMPA (SEM barra de simulação)
   if (!isAuthenticated) {
     return <LoginView onLoginSuccess={handleLoginSuccess} />
@@ -639,7 +651,20 @@ export function App() {
               lesson={mockLesson}
               user={currentUser}
               onBackToDashboard={() => setActiveView('dashboard')}
+              onOpenCurriculum={() => setActiveView('student-curriculum')}
             />
+          )}
+
+          {activeView === 'student-curriculum' && (
+            <StudentCurriculumView
+              user={currentUser}
+              onOpenLesson={() => setActiveView('classroom')}
+              onOpenTranscript={() => setActiveView('student-transcript')}
+            />
+          )}
+
+          {activeView === 'student-transcript' && (
+            <StudentTranscriptView user={currentUser} />
           )}
 
           {activeView === 'courses' && (

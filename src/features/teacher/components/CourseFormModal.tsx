@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import type { SupabaseCourse, CourseStatus, CourseLanguage } from '../../../types'
 import type { CreateCourseDTO } from '../../../services/courseService'
+import { AdminFullCurriculumTab } from './AdminFullCurriculumTab'
 
 interface CourseFormModalProps {
   isOpen: boolean
@@ -48,6 +49,7 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
   isSubmitting = false,
 }) => {
   const isEditing = !!initialData
+  const [modalTab, setModalTab] = useState<'details' | 'full-curriculum'>('details')
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -122,7 +124,11 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div
+        className={`relative w-full ${
+          modalTab === 'full-curriculum' && isEditing ? 'max-w-5xl' : 'max-w-2xl'
+        } bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200 transition-all`}
+      >
         {/* Cabeçalho do Modal */}
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 via-blue-50/30 to-white">
           <div className="flex items-center gap-3">
@@ -150,8 +156,41 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
           </button>
         </div>
 
-        {/* Formulário */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        {/* Abas do Modal quando editando curso */}
+        {isEditing && initialData?.id && (
+          <div className="px-6 pt-3 pb-2 border-b border-slate-100 bg-slate-50/70 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModalTab('details')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                modalTab === 'details'
+                  ? 'bg-[#0F1B2F] text-[#FAF8F2] shadow-xs'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              Dados do Curso
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalTab('full-curriculum')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                modalTab === 'full-curriculum'
+                  ? 'bg-[#0F1B2F] text-[#FAF8F2] shadow-xs'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              Grade Curricular Completa
+            </button>
+          </div>
+        )}
+
+        {modalTab === 'full-curriculum' && isEditing && initialData?.id ? (
+          <div className="p-6 max-h-[80vh] overflow-y-auto bg-slate-50/40">
+            <AdminFullCurriculumTab courseId={initialData.id} />
+          </div>
+        ) : (
+          /* Formulário */
+          <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
           {/* Título do Curso */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
@@ -347,7 +386,8 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
               )}
             </button>
           </div>
-        </form>
+          </form>
+        )}
       </div>
     </div>
   )

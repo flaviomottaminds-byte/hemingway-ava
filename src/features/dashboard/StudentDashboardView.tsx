@@ -26,6 +26,7 @@ interface StudentDashboardViewProps {
 export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
   user,
   onOpenClassroom,
+  onSelectView,
 }) => {
   const { t } = useTranslation()
   const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourseView[]>([])
@@ -273,14 +274,34 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
                           <span>{t('dashboard.issueStatement', 'Emitir Declaração de Conclusão')}</span>
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={onOpenClassroom}
-                          className="w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-[#FAF8F2] text-[#0F1B2F] hover:text-[#C59E5D] text-xs font-semibold border border-slate-200 hover:border-[#C59E5D]/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                        >
-                          <PlayCircle className="w-4 h-4 text-[#C59E5D]" />
-                          <span>{t('dashboard.welcomeBanner.cta', 'Acessar Sala de Aula')}</span>
-                        </button>
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            onClick={onOpenClassroom}
+                            className="w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-[#FAF8F2] text-[#0F1B2F] hover:text-[#C59E5D] text-xs font-semibold border border-slate-200 hover:border-[#C59E5D]/40 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <PlayCircle className="w-4 h-4 text-[#C59E5D]" />
+                            <span>{t('dashboard.welcomeBanner.cta', 'Acessar Sala de Aula')}</span>
+                          </button>
+                          {onSelectView && (
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onSelectView('student-curriculum')}
+                                className="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold border border-slate-200 cursor-pointer transition-colors"
+                              >
+                                Grade Curricular
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onSelectView('student-transcript')}
+                                className="py-2 px-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold border border-slate-200 cursor-pointer transition-colors"
+                              >
+                                Histórico Escolar
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

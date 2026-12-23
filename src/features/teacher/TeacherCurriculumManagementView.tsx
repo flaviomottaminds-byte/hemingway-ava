@@ -13,6 +13,7 @@ import type { CreateDisciplineDTO } from '../../services/curriculumService'
 import { courseService } from '../../services/courseService'
 import { DisciplinesBankTab } from './components/DisciplinesBankTab'
 import { CurriculumBuilderTab } from './components/CurriculumBuilderTab'
+import { AdminFullCurriculumTab } from './components/AdminFullCurriculumTab'
 import { DisciplineFormModal } from './components/DisciplineFormModal'
 import { DisciplineDeleteDialog } from './components/DisciplineDeleteDialog'
 
@@ -23,7 +24,7 @@ interface TeacherCurriculumManagementViewProps {
 export const TeacherCurriculumManagementView: React.FC<
   TeacherCurriculumManagementViewProps
 > = ({ initialCourseId }) => {
-  const [activeTab, setActiveTab] = useState<'bank' | 'curriculum'>('curriculum')
+  const [activeTab, setActiveTab] = useState<'full-curriculum' | 'curriculum' | 'bank'>('full-curriculum')
   const [disciplines, setDisciplines] = useState<SupabaseDiscipline[]>([])
   const [courses, setCourses] = useState<SupabaseCourse[]>([])
   const [selectedCourseId, setSelectedCourseId] = useState<string>(initialCourseId || '')
@@ -189,8 +190,21 @@ export const TeacherCurriculumManagementView: React.FC<
         </div>
       </div>
 
-      {/* Abas de Navegação Principais: 1. Banco Geral | 2. Montagem da Grade */}
-      <div className="bg-slate-200/70 p-1.5 rounded-2xl flex items-center gap-1.5 max-w-md">
+      {/* Abas de Navegação Principais: 1. Grade Curricular Completa | 2. Montagem da Grade | 3. Banco Geral */}
+      <div className="bg-slate-200/70 p-1.5 rounded-2xl flex flex-wrap items-center gap-1.5 max-w-2xl">
+        <button
+          type="button"
+          onClick={() => setActiveTab('full-curriculum')}
+          className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            activeTab === 'full-curriculum'
+              ? 'bg-white text-[#0F1B2F] shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <GraduationCap className="w-4 h-4 text-[#C59E5D]" />
+          <span>Grade Curricular Completa</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setActiveTab('curriculum')}
@@ -219,7 +233,36 @@ export const TeacherCurriculumManagementView: React.FC<
       </div>
 
       {/* Conteúdo da Aba Selecionada */}
-      {activeTab === 'bank' ? (
+      {activeTab === 'full-curriculum' ? (
+        <div className="space-y-4">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs font-bold text-slate-700">Curso Selecionado para Auditoria & Grade:</span>
+            <select
+              value={selectedCourseId}
+              onChange={(e) => setSelectedCourseId(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 min-w-[260px]"
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <AdminFullCurriculumTab
+            courseId={selectedCourseId}
+            onEditDiscipline={(disc) => {
+              setSelectedDisciplineForEdit(disc)
+              setIsFormModalOpen(true)
+            }}
+            onAddDiscipline={() => {
+              setSelectedDisciplineForEdit(null)
+              setIsFormModalOpen(true)
+            }}
+            onRefreshParent={loadInitialData}
+          />
+        </div>
+      ) : activeTab === 'bank' ? (
         <DisciplinesBankTab
           disciplines={disciplines}
           loading={loading}

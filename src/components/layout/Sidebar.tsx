@@ -242,10 +242,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: 'Ao Vivo',
     },
     {
+      id: 'student-curriculum' as ActiveView,
+      label: 'Grade Curricular',
+      icon: Layers,
+      badge: 'Ementa',
+    },
+    {
+      id: 'student-transcript' as ActiveView,
+      label: 'Histórico Escolar (PDF)',
+      icon: BookOpen,
+      badge: 'Oficial',
+    },
+    {
       id: 'courses' as ActiveView,
-      label: 'Certificados & Histórico',
+      label: 'Certificados & Meus Cursos',
       icon: Award,
-      badge: '2 Emitidos',
+      badge: null,
     },
     {
       id: 'community' as const,

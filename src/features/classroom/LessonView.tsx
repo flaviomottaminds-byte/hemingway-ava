@@ -36,9 +36,15 @@ interface LessonViewProps {
   lesson: Lesson
   user?: UserProfile
   onBackToDashboard: () => void
+  onOpenCurriculum?: () => void
 }
 
-export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDashboard }) => {
+export const LessonView: React.FC<LessonViewProps> = ({
+  lesson,
+  user,
+  onBackToDashboard,
+  onOpenCurriculum,
+}) => {
   const { t, i18n } = useTranslation()
   const currentLang = (i18n.language?.slice(0, 2) as SupportedLanguageCode) || 'pt'
   const [isCompleted, setIsCompleted] = useState(lesson.isCompleted)
@@ -424,6 +430,16 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenCurriculum && (
+            <button
+              type="button"
+              onClick={onOpenCurriculum}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#C59E5D]" />
+              <span>Grade Curricular</span>
+            </button>
+          )}
           {/* Botão "Editar esta Aula" (visível para Admin ou Professor) */}
           {canEdit && (
             <button

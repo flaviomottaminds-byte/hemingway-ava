@@ -10,12 +10,15 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",
+    "@types/qrcode": "^1.5.6",
     "html2canvas": "^1.4.1",
     "i18next": "^24.2.2",
     "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^0.475.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^5.4.624",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-i18next": "^15.4.1"
