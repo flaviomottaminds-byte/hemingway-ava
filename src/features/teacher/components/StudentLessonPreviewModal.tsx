@@ -566,13 +566,15 @@ export const StudentLessonPreviewModal: React.FC<StudentLessonPreviewModalProps>
                   />
                 </div>
               ) : (
-                <div className="p-12 text-center bg-white rounded-3xl border border-dashed border-slate-300 space-y-2">
-                  <Play className="w-12 h-12 text-slate-400 mx-auto" />
-                  <h3 className="text-sm font-bold text-slate-800">
-                    Nenhum vídeo cadastrado nesta aula
+                <div className="p-10 text-center bg-amber-50/70 rounded-3xl border border-amber-200/90 space-y-2.5">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                    <Play className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Videoaula em fase final de produção
                   </h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Insira a URL de um vídeo do YouTube no formulário para disponibilizar a aula em vídeo aos alunos, ou avance para a próxima etapa.
+                  <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
+                    Videoaula em fase final de produção — slides, apostila em PDF, dossiê oficial e quiz já estão disponíveis abaixo.
                   </p>
                 </div>
               )}

@@ -584,11 +584,15 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
               />
             </div>
           ) : (
-            <div className="p-12 text-center bg-white rounded-3xl border border-dashed border-slate-300 space-y-2">
-              <Play className="w-12 h-12 text-slate-400 mx-auto" />
-              <h3 className="text-sm font-bold text-slate-800">Nenhum vídeo cadastrado nesta aula</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Esta aula não possui vídeo gravado. Clique em "Próxima Página ➡️" para acessar os slides e a apostila.
+            <div className="p-10 text-center bg-amber-50/70 rounded-3xl border border-amber-200/90 space-y-2.5">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                <Play className="w-6 h-6" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Videoaula em fase final de produção
+              </h3>
+              <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
+                Videoaula em fase final de produção — slides, apostila em PDF, dossiê oficial e quiz já estão disponíveis abaixo.
               </p>
             </div>
           )}
@@ -626,6 +630,21 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
       {/* PÁGINA 2 — APRESENTAÇÃO DE SLIDES & APOSTILA */}
       {currentStage.id === 'slides_apostila' && (
         <div className="space-y-5 animate-in fade-in duration-200">
+          {(!hasVideo || !youtubeId) && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex items-start gap-3.5 shadow-xs">
+              <div className="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0 mt-0.5">
+                <Play className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-amber-950">
+                  Videoaula em fase final de produção
+                </p>
+                <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                  Videoaula em fase final de produção — slides, apostila em PDF, dossiê oficial e quiz já estão disponíveis abaixo.
+                </p>
+              </div>
+            </div>
+          )}
           {/* Seletor interno: Slides vs Apostila (quando ambos existem) */}
           {(hasSlides && (pdfUrl || (transcriptionText && transcriptionText.trim().length > 0))) && (
             <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-[#FAF8F2] border-2 border-[#C59E5D]/40 rounded-2xl shadow-xs">
