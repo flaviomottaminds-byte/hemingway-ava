@@ -107,6 +107,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
         const data = await academicTranscriptService.buildCourseOverview({
           courseId: selectedCourseId,
           studentId: user.id,
+          language: pdfLang,
           enrollmentStatus: enrollmentMeta.status,
           simulateCompleted,
         })
@@ -121,7 +122,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
       }
     }
     loadOverview()
-  }, [selectedCourseId, user.id, enrollmentMeta.status, simulateCompleted])
+  }, [selectedCourseId, user.id, enrollmentMeta.status, simulateCompleted, pdfLang])
 
   const canIssueCompleted = Boolean(overview && overview.overallStatus === 'concluido')
 

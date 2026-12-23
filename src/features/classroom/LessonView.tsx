@@ -32,6 +32,12 @@ import { dripService } from '../../services/dripService'
 import { DRIP_I18N, formatDripText } from '../../i18n/dripI18n'
 import type { TranscriptLanguage } from '../../i18n/transcriptI18n'
 import { formatTranscriptDateTime } from '../../utils/transcriptFormatters'
+import {
+  getFallbackNoticeText,
+  getPendingVideoCardText,
+  resolveLocalizedAsset,
+  type AppLang,
+} from '../../utils/localizationResolver'
 import { extractTextFromGoogleDrivePdf } from '../../utils/pdfExtractor'
 import { parseHemingwayExamText } from '../../utils/quizParser'
 import { CompletionStatementModal } from '../../components/certificate/CompletionStatementModal'
@@ -124,25 +130,47 @@ export const LessonView: React.FC<LessonViewProps> = ({
   const transcriptionText = supabaseLesson?.content_text || lesson.transcription[currentLang] || lesson.transcription.en
   const instructorRole = lesson.instructor.role[currentLang] || lesson.instructor.role.en
 
-  // Extração do ID do YouTube a partir da URL da aula do Supabase
-  const rawVideoUrl = supabaseLesson?.video_url ?? (lesson.videoUrl || '')
+  const appLang: AppLang =
+    currentLang === 'en' || currentLang === 'es' ? currentLang : 'pt'
+  const rawLesAny = supabaseLesson as unknown as Record<string, unknown> | null
+
+  // Extração do ID do YouTube com fallback automático para PT
+  const resolvedVideo = resolveLocalizedAsset(
+    {
+      pt: (rawLesAny?.youtube_url_pt as string) || supabaseLesson?.video_url || lesson.videoUrl,
+      en: rawLesAny?.youtube_url_en as string,
+      es: rawLesAny?.youtube_url_es as string,
+    },
+    appLang,
+  )
+  const rawVideoUrl = resolvedVideo.value || ''
   const hasVideo = Boolean(rawVideoUrl && rawVideoUrl.trim().length > 0)
   const videoUrl = hasVideo ? rawVideoUrl : ''
   const youtubeId = hasVideo ? (supabaseLesson?.video_youtube_id || extractYouTubeId(videoUrl)) : null
 
-  // Material em PDF oficial da aula (Supabase Storage)
-  const pdfUrl =
+  // Material em PDF oficial da aula (Supabase Storage) com fallback automático para PT
+  const basePdfPt =
+    (rawLesAny?.pdf_url_pt as string) ||
     supabaseLesson?.pdf_url ||
     lesson.pdf_url ||
     lesson.materials.find((m) => m.type === 'pdf' && m.url && m.url !== '#')?.url ||
     null
+  const resolvedPdf = resolveLocalizedAsset(
+    {
+      pt: basePdfPt,
+      en: rawLesAny?.pdf_url_en as string,
+      es: rawLesAny?.pdf_url_es as string,
+    },
+    appLang,
+  )
+  const pdfUrl = resolvedPdf.value
   const pdfName =
     supabaseLesson?.pdf_name ||
     lesson.pdf_name ||
     lesson.materials.find((m) => m.type === 'pdf')?.title ||
     'Material-Oficial-Aula.pdf'
 
-  // Apresentação de Slides oficial da aula (Gamma, Canva, Google Slides, PPTX ou PDF)
+  // Apresentação de Slides oficial da aula (Gamma, Canva, Google Slides, PPTX ou PDF) com fallback PT
   const slidesUrl =
     supabaseLesson?.slides_url ||
     lesson.slides_url ||
@@ -151,7 +179,15 @@ export const LessonView: React.FC<LessonViewProps> = ({
   const slidesUrlPt = supabaseLesson?.slides_url_pt || lesson.slides_url_pt || slidesUrl || null
   const slidesUrlEn = supabaseLesson?.slides_url_en || lesson.slides_url_en || null
   const slidesUrlEs = supabaseLesson?.slides_url_es || lesson.slides_url_es || null
+  const resolvedSlides = resolveLocalizedAsset(
+    { pt: slidesUrlPt, en: slidesUrlEn, es: slidesUrlEs },
+    appLang,
+  )
   const hasSlides = Boolean(slidesUrl || slidesUrlPt || slidesUrlEn || slidesUrlEs)
+  const hasAnyAssetFallback =
+    resolvedVideo.isFallback || resolvedPdf.isFallback || resolvedSlides.isFallback
+  const fallbackNoticeText = hasAnyAssetFallback ? getFallbackNoticeText(appLang) : null
+  const pendingVideoCopy = getPendingVideoCardText(appLang)
 
   // Avaliação Oficial da Aula (Link de PDF do Google Drive lido automaticamente via pdfjs-dist)
   const examDriveUrl = (supabaseLesson?.exam_drive_url || lesson.exam_drive_url || '').trim()
@@ -697,10 +733,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 <Play className="w-6 h-6" />
               </div>
               <h3 className="text-sm font-bold text-slate-900">
-                Videoaula em fase final de produção
+                {pendingVideoCopy.title}
               </h3>
               <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
-                Videoaula em fase final de produção — slides, apostila em PDF, dossiê oficial e quiz já estão disponíveis abaixo.
+                {pendingVideoCopy.body}
               </p>
             </div>
           )}
@@ -745,12 +781,18 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </div>
               <div>
                 <p className="text-xs font-bold text-amber-950">
-                  Videoaula em fase final de produção
+                  {pendingVideoCopy.title}
                 </p>
                 <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                  Videoaula em fase final de produção — slides, apostila em PDF, dossiê oficial e quiz já estão disponíveis abaixo.
+                  {pendingVideoCopy.body}
                 </p>
               </div>
+            </div>
+          )}
+          {fallbackNoticeText && (
+            <div className="px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900 flex items-center gap-2">
+              <Languages className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>{fallbackNoticeText}</span>
             </div>
           )}
           {/* Seletor interno: Slides vs Apostila (quando ambos existem) */}

@@ -238,6 +238,7 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
           courseId: selectedCourseId,
           studentId: user.id,
           userRole: user.role,
+          language: lang,
           enrollmentMeta: currentDripMeta,
           enrollmentStatus,
         })
@@ -258,7 +259,7 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
       }
     }
     loadOverview()
-  }, [selectedCourseId, user.id, user.role, enrollmentStatus])
+  }, [selectedCourseId, user.id, user.role, enrollmentStatus, lang])
 
   const filteredModules = useMemo(() => {
     if (!overview) return []
@@ -304,9 +305,12 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
               <span>{T.ui.tabCurriculum}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#FAF8F2]">
-              {overview.course.title}
+              {overview.courseTitle}
             </h1>
-            <p className="text-xs sm:text-sm text-[#EADBBE]/80 mt-1">{T.curriculum.subtitle}</p>
+            <p className="text-xs sm:text-sm text-[#EADBBE]/80 mt-1">
+              {T.curriculum.subtitle}
+              {overview.legalDisclaimer ? ` • ${overview.legalDisclaimer}` : ''}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">

@@ -9,6 +9,8 @@ import {
   type EnrollmentDripMeta,
   type ModuleDripState,
 } from './dripService'
+import { resolveLocalizedText, type AppLang } from '../utils/localizationResolver'
+import officialCatalogTrilingual from '../data/officialCatalogTrilingual.json'
 import type { CourseLanguage, SupabaseCourse, SupabaseDiscipline, SupabaseLesson } from '../types'
 
 export type ModuleProgressStatus = 'nao_iniciada' | 'em_andamento' | 'concluida'
@@ -56,6 +58,8 @@ export interface ModuleCurriculumItem {
 
 export interface CourseCurriculumOverview {
   course: SupabaseCourse
+  courseTitle: string
+  legalDisclaimer?: string | null
   dripMeta?: EnrollmentDripMeta | null
   passingGradePercent: number
   passingGradeScale10: number
@@ -161,10 +165,12 @@ export const academicTranscriptService = {
     courseId: string
     studentId?: string
     userRole?: 'student' | 'teacher' | 'admin'
+    language?: AppLang
     enrollmentMeta?: EnrollmentDripMeta | null
     enrollmentStatus?: 'active' | 'completed' | 'blocked'
     simulateCompleted?: boolean
   }): Promise<CourseCurriculumOverview | null> {
+    const reqLang: AppLang = params.language || 'pt'
     const courses = await courseService.getCourses()
     const course = courses.find((c) => c.id === params.courseId) || courses[0]
     if (!course) return null
@@ -245,10 +251,50 @@ export const academicTranscriptService = {
     let completedHours = 0
     let summedModulesHours = 0
 
+    const rawCourse = course as unknown as Record<string, unknown>
+    const catalogCourse = officialCatalogTrilingual.courses.find(
+      (c) =>
+        (rawCourse.slug && String(rawCourse.slug) === c.slug) ||
+        course.title.toLowerCase().includes(c.slug === 'gestao-hospitalidade' ? 'hospitalidade' : 'autônomos'),
+    )
+    const courseTitle = resolveLocalizedText(
+      {
+        pt: (rawCourse.title_pt as string) || catalogCourse?.title.pt || course.title,
+        en: (rawCourse.title_en as string) || catalogCourse?.title.en,
+        es: (rawCourse.title_es as string) || catalogCourse?.title.es,
+      },
+      reqLang,
+      course.title,
+    ).value
+
+    const catalogDisclaimer = (
+      catalogCourse as { legal_disclaimer?: { pt?: string; en?: string; es?: string } } | undefined
+    )?.legal_disclaimer
+    const legalDisclaimer = resolveLocalizedText(
+      {
+        pt: (rawCourse.legal_disclaimer_pt as string) || catalogDisclaimer?.pt,
+        en: (rawCourse.legal_disclaimer_en as string) || catalogDisclaimer?.en,
+        es: (rawCourse.legal_disclaimer_es as string) || catalogDisclaimer?.es,
+      },
+      reqLang,
+      '',
+    ).value || null
+
     const modules: ModuleCurriculumItem[] = courseDisciplines.map((disc, mIdx) => {
       const orderIndex = (disc as { sequence_order?: number }).sequence_order ?? mIdx + 1
       const moduleCode = `M${String(orderIndex).padStart(2, '0')}`
-      const axis = extractAxisFromDescription(disc.description)
+      const rawDisc = disc as unknown as Record<string, unknown>
+      const catalogMod = catalogCourse?.modules.find((m) => m.order_index === orderIndex)
+      const fallbackAxis = extractAxisFromDescription(disc.description)
+      const axis = resolveLocalizedText(
+        {
+          pt: (rawDisc.axis_pt as string) || catalogMod?.axis.pt || fallbackAxis,
+          en: (rawDisc.axis_en as string) || catalogMod?.axis.en,
+          es: (rawDisc.axis_es as string) || catalogMod?.axis.es,
+        },
+        reqLang,
+        fallbackAxis,
+      ).value
 
       const discLessons = allLessons
         .filter((l) => l.discipline_id === disc.id)
@@ -328,11 +374,23 @@ export const academicTranscriptService = {
           completedHours += hours
         }
 
+        const rawLes = les as unknown as Record<string, unknown>
+        const catalogLes = catalogMod?.lessons.find((l) => l.order_index === seq || l.code === String(rawLes.code || ''))
+        const localizedLessonTitle = resolveLocalizedText(
+          {
+            pt: (rawLes.title_pt as string) || catalogLes?.title.pt || cleanLessonTitle(les.title),
+            en: (rawLes.title_en as string) || catalogLes?.title.en,
+            es: (rawLes.title_es as string) || catalogLes?.title.es,
+          },
+          reqLang,
+          cleanLessonTitle(les.title),
+        ).value
+
         return {
           id: les.id,
           code,
           sequenceOrder: seq,
-          title: cleanLessonTitle(les.title),
+          title: localizedLessonTitle,
           hours,
           slidesCount,
           slidesValid,
@@ -389,11 +447,21 @@ export const academicTranscriptService = {
         userRole: params.userRole,
       })
 
+      const localizedModuleTitle = resolveLocalizedText(
+        {
+          pt: (rawDisc.title_pt as string) || catalogMod?.title.pt || cleanTitleText(disc.name),
+          en: (rawDisc.title_en as string) || catalogMod?.title.en,
+          es: (rawDisc.title_es as string) || catalogMod?.title.es,
+        },
+        reqLang,
+        cleanTitleText(disc.name),
+      ).value
+
       return {
         id: disc.id,
         orderIndex,
         code: moduleCode,
-        title: cleanTitleText(disc.name),
+        title: localizedModuleTitle,
         axis,
         declaredHours,
         summedLessonsHours,
@@ -452,6 +520,8 @@ export const academicTranscriptService = {
 
     return {
       course,
+      courseTitle,
+      legalDisclaimer,
       dripMeta: params.enrollmentMeta || null,
       passingGradePercent,
       passingGradeScale10,
@@ -494,7 +564,7 @@ export const academicTranscriptService = {
       student_name: params.studentName,
       student_email: params.studentEmail,
       student_internal_id: params.studentId.slice(0, 12).toUpperCase(),
-      course_title: params.overview.course.title,
+      course_title: params.overview.courseTitle || params.overview.course.title,
       enrolled_at: params.enrolledAt,
       passing_grade_percent: params.overview.passingGradePercent,
       include_lesson_details: params.includeLessonDetails,

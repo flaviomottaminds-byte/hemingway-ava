@@ -339,6 +339,23 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
       }
 
       setSuccessMessage('Aula salva com sucesso!')
+      if (saved?.id) {
+        try {
+          await (await import('../../../lib/supabase')).supabase
+            .from('lessons')
+            .update({
+              pdf_url_en: pdfUrlEn.trim() || null,
+              pdf_url_es: pdfUrlEs.trim() || null,
+              dossier_pdf_url_en: dossierPdfUrlEn.trim() || null,
+              dossier_pdf_url_es: dossierPdfUrlEs.trim() || null,
+              youtube_url_en: youtubeUrlEn.trim() || null,
+              youtube_url_es: youtubeUrlEs.trim() || null,
+            })
+            .eq('id', saved.id)
+        } catch {
+          // colunas opcionais
+        }
+      }
       onSaved(saved)
 
       // Mantém o modal aberto e limpa apenas o aviso discreto após alguns segundos
@@ -354,7 +371,26 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
     }
   }
 
-  // Objeto consolidado do formulário para pré-visualização imediata pelo botão de Olhinho
+  const [pdfUrlEn, setPdfUrlEn] = useState('')
+  const [pdfUrlEs, setPdfUrlEs] = useState('')
+  const [dossierPdfUrlEn, setDossierPdfUrlEn] = useState('')
+  const [dossierPdfUrlEs, setDossierPdfUrlEs] = useState('')
+  const [youtubeUrlEn, setYoutubeUrlEn] = useState('')
+  const [youtubeUrlEs, setYoutubeUrlEs] = useState('')
+  const [assetLangTab, setAssetLangTab] = useState<'pt' | 'en' | 'es'>('pt')
+
+  useEffect(() => {
+    if (lesson && isOpen) {
+      const raw = lesson as unknown as Record<string, unknown>
+      setPdfUrlEn(String(raw.pdf_url_en || ''))
+      setPdfUrlEs(String(raw.pdf_url_es || ''))
+      setDossierPdfUrlEn(String(raw.dossier_pdf_url_en || ''))
+      setDossierPdfUrlEs(String(raw.dossier_pdf_url_es || ''))
+      setYoutubeUrlEn(String(raw.youtube_url_en || ''))
+      setYoutubeUrlEs(String(raw.youtube_url_es || ''))
+    }
+  }, [lesson, isOpen])
+
   const effectiveLessonId = currentLessonId || lesson?.id
   const resolvedSlidesUrl = slidesUrlPt || slidesUrlEn || slidesUrlEs
   const lessonFormData = {
@@ -588,21 +624,90 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
             </div>
           </div>
 
-          {/* 4. Arquivo PDF da Aula (Upload / Substituição / Remoção no Supabase Storage) */}
+          {/* 4. Arquivo PDF da Aula + Versões EN / ES (Fallback automático para PT) */}
           <div className="p-4 rounded-2xl bg-[#FAF8F2] border-2 border-[#C59E5D]/40 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#C59E5D]" />
                 <h4 className="text-xs font-extrabold text-[#0F1B2F] uppercase tracking-wide">
-                  Arquivo PDF da Aula (Supabase Storage: lesson-materials)
+                  Materiais & Mídia por Idioma (PT | EN | ES)
                 </h4>
               </div>
-              {pdfUrl && (
-                <span className="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                  PDF Ativo
-                </span>
-              )}
+              <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-[#C59E5D]/30">
+                {(['pt', 'en', 'es'] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setAssetLangTab(l)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase cursor-pointer ${
+                      assetLangTab === l
+                        ? 'bg-[#0F1B2F] text-[#FAF8F2]'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {assetLangTab !== 'pt' && (
+              <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-3">
+                <p className="text-[11px] text-slate-500">
+                  Deixe em branco para usar automaticamente a versão em <strong>Português (PT)</strong> com aviso discreto ao aluno.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      URL Apostila PDF ({assetLangTab.toUpperCase()})
+                    </label>
+                    <input
+                      type="url"
+                      value={assetLangTab === 'en' ? pdfUrlEn : pdfUrlEs}
+                      onChange={(e) =>
+                        assetLangTab === 'en'
+                          ? setPdfUrlEn(e.target.value)
+                          : setPdfUrlEs(e.target.value)
+                      }
+                      placeholder="https://..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      URL Dossiê PDF ({assetLangTab.toUpperCase()})
+                    </label>
+                    <input
+                      type="url"
+                      value={assetLangTab === 'en' ? dossierPdfUrlEn : dossierPdfUrlEs}
+                      onChange={(e) =>
+                        assetLangTab === 'en'
+                          ? setDossierPdfUrlEn(e.target.value)
+                          : setDossierPdfUrlEs(e.target.value)
+                      }
+                      placeholder="https://..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      URL Vídeo YouTube ({assetLangTab.toUpperCase()})
+                    </label>
+                    <input
+                      type="url"
+                      value={assetLangTab === 'en' ? youtubeUrlEn : youtubeUrlEs}
+                      onChange={(e) =>
+                        assetLangTab === 'en'
+                          ? setYoutubeUrlEn(e.target.value)
+                          : setYoutubeUrlEs(e.target.value)
+                      }
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <input
               ref={pdfInputRef}
