@@ -4,6 +4,11 @@ import { courseService } from './courseService'
 import { curriculumService } from './curriculumService'
 import { lessonService } from './lessonService'
 import { assessmentService } from './assessmentService'
+import {
+  computeModuleUnlockState,
+  type EnrollmentDripMeta,
+  type ModuleDripState,
+} from './dripService'
 import type { CourseLanguage, SupabaseCourse, SupabaseDiscipline, SupabaseLesson } from '../types'
 
 export type ModuleProgressStatus = 'nao_iniciada' | 'em_andamento' | 'concluida'
@@ -44,12 +49,14 @@ export interface ModuleCurriculumItem {
   averageGradeScale10: number | null
   status: ModuleProgressStatus
   published: boolean
+  dripState: ModuleDripState
   lessons: LessonCurriculumItem[]
   rawDiscipline: SupabaseDiscipline
 }
 
 export interface CourseCurriculumOverview {
   course: SupabaseCourse
+  dripMeta?: EnrollmentDripMeta | null
   passingGradePercent: number
   passingGradeScale10: number
   declaredTotalHours: number
@@ -153,6 +160,8 @@ export const academicTranscriptService = {
   async buildCourseOverview(params: {
     courseId: string
     studentId?: string
+    userRole?: 'student' | 'teacher' | 'admin'
+    enrollmentMeta?: EnrollmentDripMeta | null
     enrollmentStatus?: 'active' | 'completed' | 'blocked'
     simulateCompleted?: boolean
   }): Promise<CourseCurriculumOverview | null> {
@@ -373,6 +382,13 @@ export const academicTranscriptService = {
         status = 'em_andamento'
       }
 
+      const dripState = computeModuleUnlockState({
+        weekNumber: orderIndex,
+        course,
+        enrollmentMeta: params.enrollmentMeta,
+        userRole: params.userRole,
+      })
+
       return {
         id: disc.id,
         orderIndex,
@@ -386,6 +402,7 @@ export const academicTranscriptService = {
         averageGradeScale10,
         status,
         published: lessonItems.length > 0,
+        dripState,
         lessons: lessonItems,
         rawDiscipline: disc,
       }
@@ -435,6 +452,7 @@ export const academicTranscriptService = {
 
     return {
       course,
+      dripMeta: params.enrollmentMeta || null,
       passingGradePercent,
       passingGradeScale10,
       declaredTotalHours,

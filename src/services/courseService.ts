@@ -13,6 +13,9 @@ export interface CreateCourseDTO {
   default_language: 'pt' | 'en' | 'es'
   status: 'draft' | 'published'
   cover_image_url?: string
+  drip_enabled?: boolean
+  drip_interval_days?: number
+  drip_mode?: 'weekly_module' | 'per_lesson'
 }
 
 export interface UpdateCourseDTO extends Partial<CreateCourseDTO> {

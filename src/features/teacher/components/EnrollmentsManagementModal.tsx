@@ -17,6 +17,7 @@ import type {
 import { courseService } from '../../../services/courseService'
 import { studentEnrollmentService } from '../../../services/studentEnrollmentService'
 import type { EnrolledCourseView } from '../../../services/studentEnrollmentService'
+import { computeModuleUnlockState, dripService } from '../../../services/dripService'
 
 interface EnrollmentsManagementModalProps {
   student: SupabaseStudent | null
@@ -257,11 +258,32 @@ export const EnrollmentsManagementModal: React.FC<
             ) : (
               <div className="space-y-2.5">
                 {enrollments.map(({ enrollment, course }) => {
+                  const firstAccessStr = enrollment.first_accessed_at
+                    ? new Date(enrollment.first_accessed_at).toLocaleDateString('pt-BR')
+                    : 'Ainda não acessou'
+                  const totalWeeks = 10
+                  let unlockedWeeksCount = 0
+                  let nextUnlockText = 'Todas liberadas'
+                  for (let w = 1; w <= totalWeeks; w++) {
+                    const st = computeModuleUnlockState({
+                      weekNumber: w,
+                      course,
+                      enrollmentMeta: enrollment,
+                      userRole: 'student',
+                    })
+                    if (st.isUnlocked) {
+                      unlockedWeeksCount++
+                    } else if (nextUnlockText === 'Todas liberadas' && st.unlockAt) {
+                      nextUnlockText = `Sem. ${w} em ${st.unlockAt.toLocaleDateString('pt-BR')}`
+                    }
+                  }
+
                   return (
                     <div
                       key={enrollment.id}
-                      className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all space-y-3"
                     >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       {/* Dados do Curso */}
                       <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div className="p-2.5 rounded-xl bg-slate-100 text-slate-700 shrink-0">
@@ -271,12 +293,16 @@ export const EnrollmentsManagementModal: React.FC<
                           <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
                             {course.title}
                           </h4>
-                          <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-0.5">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mt-0.5">
                             <span className="flex items-center gap-1">
                               <Calendar className="w-3 h-3 text-slate-400" />
                               Matriculado em{' '}
                               {new Date(enrollment.enrolled_at).toLocaleDateString()}
                             </span>
+                            <span>•</span>
+                            <span>1º Acesso: <strong>{firstAccessStr}</strong></span>
+                            <span>•</span>
+                            <span>Semana: <strong>{unlockedWeeksCount} de {totalWeeks}</strong></span>
                             <span>•</span>
                             <span>{course.workload_hours}h</span>
                           </div>
@@ -318,6 +344,75 @@ export const EnrollmentsManagementModal: React.FC<
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                      </div>
+                      </div>
+
+                      {/* Controles Auditáveis de Liberação Semanal (Drip Content) */}
+                      <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-slate-600">Próx. liberação: {nextUnlockText}</span>
+                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(enrollment.drip_bypass)}
+                              onChange={async (e) => {
+                                await dripService.setDripBypass(enrollment, e.target.checked, 'Admin')
+                                await loadData()
+                                showMsg(
+                                  e.target.checked
+                                    ? 'Bypass semanal ativado (auditado).'
+                                    : 'Bypass semanal desativado.',
+                                )
+                              }}
+                              className="rounded border-slate-300"
+                            />
+                            <span>Ignorar bloqueio semanal (exceção)</span>
+                          </label>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <select
+                            defaultValue=""
+                            onChange={async (e) => {
+                              const wk = Number(e.target.value)
+                              if (!wk) return
+                              await dripService.toggleManualWeekUnlock(enrollment, wk, 'Admin')
+                              e.target.value = ''
+                              await loadData()
+                              showMsg(`Liberação manual da Semana ${wk} atualizada.`)
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-slate-700 cursor-pointer"
+                          >
+                            <option value="">Liberar semana específica...</option>
+                            {Array.from({ length: 10 }, (_, idx) => idx + 1).map((wk) => {
+                              const isManual = enrollment.manual_unlocked_weeks?.includes(wk)
+                              return (
+                                <option key={wk} value={wk}>
+                                  Semana {wk} {isManual ? '(Liberada manual — remover)' : '(Liberar)'}
+                                </option>
+                              )
+                            })}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (
+                                !window.confirm(
+                                  `Resetar o 1º Acesso de ${student.name} neste curso? Isso reiniciará a contagem dos 7 dias a partir do próximo acesso.`,
+                                )
+                              ) {
+                                return
+                              }
+                              await dripService.resetFirstAccessedAt(enrollment, 'Admin')
+                              await loadData()
+                              showMsg('1º Acesso resetado com sucesso.')
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold cursor-pointer"
+                          >
+                            Resetar 1º Acesso
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )

@@ -7,6 +7,7 @@ import {
   formatTranscriptText,
   type TranscriptLanguage,
 } from '../i18n/transcriptI18n'
+import { DRIP_I18N, formatDripText } from '../i18n/dripI18n'
 import { registerUnicodeFont } from './pdfUnicodeFonts'
 import {
   formatTranscriptDate,
@@ -454,10 +455,11 @@ export async function generateTranscriptPdf(record: AcademicTranscriptRecord) {
     T.evaluation.lessonScoreRule,
     T.evaluation.moduleAvgRule,
     T.evaluation.hoursRule,
+    formatDripText(DRIP_I18N[lang].transcriptDripNote, { days: 7 }),
   ].join(' ')
   doc.text(criteriaText, 14, sigY + 15, { maxWidth: 182 })
-  doc.text(T.footer.disclaimerVocational, 14, sigY + 25, { maxWidth: 182 })
-  doc.text(T.footer.disclaimerJurisdiction, 14, sigY + 34, { maxWidth: 182 })
+  doc.text(T.footer.disclaimerVocational, 14, sigY + 27, { maxWidth: 182 })
+  doc.text(T.footer.disclaimerJurisdiction, 14, sigY + 36, { maxWidth: 182 })
 
   applyPageCounters(doc, fontName, lang)
 

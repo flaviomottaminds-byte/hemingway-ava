@@ -448,6 +448,11 @@ export const StudentLessonPreviewModal: React.FC<StudentLessonPreviewModalProps>
               <span className="text-slate-400">
                 Testando em: <strong className="text-[#0F1B2F]">{previewLang.toUpperCase()}</strong>
               </span>
+              {sequenceOrder > 1 && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                  Preview Admin — aluno verá bloqueado até {(sequenceOrder - 1) * 7} dias após 1º acesso
+                </span>
+              )}
             </div>
 
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F1B2F] tracking-tight">

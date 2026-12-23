@@ -16,6 +16,8 @@ import {
   AlertTriangle,
   Sparkles,
   FileQuestion,
+  Lock,
+  Calendar,
 } from 'lucide-react'
 import type { SupabaseCourse, CourseLanguage, UserProfile } from '../../types'
 import { studentEnrollmentService } from '../../services/studentEnrollmentService'
@@ -28,7 +30,14 @@ import {
 } from '../../services/academicTranscriptService'
 import { generateCurriculumPdf } from '../../utils/academicPdfGenerator'
 import { TRANSCRIPT_I18N, type TranscriptLanguage } from '../../i18n/transcriptI18n'
-import { formatTranscriptNumber, formatTranscriptPercent } from '../../utils/transcriptFormatters'
+import { DRIP_I18N, formatDripText } from '../../i18n/dripI18n'
+import {
+  formatTranscriptDate,
+  formatTranscriptNumber,
+  formatTranscriptPercent,
+} from '../../utils/transcriptFormatters'
+import { dripService, type EnrollmentDripMeta } from '../../services/dripService'
+import { DripWelcomeModal } from '../../components/modals/DripWelcomeModal'
 
 interface StudentCurriculumViewProps {
   user: UserProfile
@@ -180,6 +189,9 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | ModuleProgressStatus>('all')
   const [axisFilter, setAxisFilter] = useState<string>('all')
   const [expandedModuleIds, setExpandedModuleIds] = useState<Record<string, boolean>>({})
+  const [dripMeta, setDripMeta] = useState<EnrollmentDripMeta | null>(null)
+  const [showDripWelcome, setShowDripWelcome] = useState(false)
+  const D = DRIP_I18N[lang]
 
   useEffect(() => {
     const loadCourses = async () => {
@@ -210,21 +222,43 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
     const loadOverview = async () => {
       setLoading(true)
       try {
+        let currentDripMeta: EnrollmentDripMeta | null = null
+        if (user.role === 'student') {
+          currentDripMeta = await dripService.registerCourseFirstAccess(
+            selectedCourseId,
+            user.id,
+            user.role,
+          )
+        } else {
+          currentDripMeta = await dripService.fetchEnrollmentDripMeta(user.id, selectedCourseId)
+        }
+        setDripMeta(currentDripMeta)
+
         const data = await academicTranscriptService.buildCourseOverview({
           courseId: selectedCourseId,
           studentId: user.id,
+          userRole: user.role,
+          enrollmentMeta: currentDripMeta,
           enrollmentStatus,
         })
         setOverview(data)
         if (data?.modules?.[0]) {
           setExpandedModuleIds({ [data.modules[0].id]: true })
         }
+        if (
+          user.role === 'student' &&
+          data?.course?.drip_enabled !== false &&
+          currentDripMeta?.first_accessed_at &&
+          !currentDripMeta?.drip_rule_acknowledged_at
+        ) {
+          setShowDripWelcome(true)
+        }
       } finally {
         setLoading(false)
       }
     }
     loadOverview()
-  }, [selectedCourseId, user.id, enrollmentStatus])
+  }, [selectedCourseId, user.id, user.role, enrollmentStatus])
 
   const filteredModules = useMemo(() => {
     if (!overview) return []
@@ -366,6 +400,62 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
         </div>
       </div>
 
+      {/* Banner Fixo da Regra de Liberação Semanal */}
+      {overview.course.drip_enabled !== false && (
+        <div className="bg-[#FAF8F2] rounded-2xl border border-[#C59E5D]/40 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-[#0F1B2F] text-[#C59E5D] shrink-0">
+              <Calendar className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xs font-extrabold text-[#0F1B2F]">{D.dripRuleTitle}</h3>
+                {dripMeta?.drip_bypass && (
+                  <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">
+                    {D.adminBypassBadge}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {formatDripText(D.dripRuleDescription, {
+                  days: overview.course.drip_interval_days || 7,
+                  firstAccess: dripMeta?.first_accessed_at
+                    ? formatTranscriptDate(dripMeta.first_accessed_at, lang, 'long')
+                    : D.notAccessedYet,
+                })}
+              </p>
+            </div>
+          </div>
+
+          {(() => {
+            const nextLocked = overview.modules.find((m) => !m.dripState.isUnlocked)
+            if (!nextLocked || !nextLocked.dripState.unlockAt) {
+              return (
+                <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold shrink-0">
+                  {D.allWeeksUnlocked}
+                </span>
+              )
+            }
+            return (
+              <div className="px-3 py-1.5 rounded-xl bg-white border border-[#C59E5D]/40 text-[11px] font-bold text-[#0F1B2F] shrink-0">
+                {formatDripText(D.nextUnlockLabel, {
+                  week: nextLocked.orderIndex,
+                  date: formatTranscriptDate(nextLocked.dripState.unlockAt, lang, 'medium'),
+                })}{' '}
+                •{' '}
+                <span className="text-amber-700">
+                  {nextLocked.dripState.daysRemaining === 1
+                    ? D.oneDayRemaining
+                    : formatDripText(D.daysRemaining, {
+                        days: nextLocked.dripState.daysRemaining,
+                      })}
+                </span>
+              </div>
+            )
+          })()}
+        </div>
+      )}
+
       {/* Filtros Rápidos */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
@@ -417,14 +507,21 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
       <div className="space-y-3">
         {filteredModules.map((mod) => {
           const isOpen = Boolean(expandedModuleIds[mod.id])
-          const badgeStyle =
-            mod.status === 'concluida'
+          const isLocked = !mod.dripState.isUnlocked
+          const badgeStyle = isLocked
+            ? 'bg-slate-100 text-slate-600 border-slate-300'
+            : mod.status === 'concluida'
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : mod.status === 'em_andamento'
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                 : 'bg-slate-100 text-slate-600 border-slate-200'
-          const badgeLabel =
-            mod.status === 'concluida'
+          const badgeLabel = isLocked
+            ? mod.dripState.unlockAt
+              ? formatDripText(D.unlocksOn, {
+                  date: formatTranscriptDate(mod.dripState.unlockAt, lang, 'medium'),
+                })
+              : D.lockedBadge
+            : mod.status === 'concluida'
               ? T.curriculum.status.completed
               : mod.status === 'em_andamento'
                 ? T.curriculum.status.inProgress
@@ -433,7 +530,9 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
           return (
             <div
               key={mod.id}
-              className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden"
+              className={`bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden transition-opacity ${
+                isLocked ? 'opacity-75' : ''
+              }`}
             >
               <button
                 type="button"
@@ -556,7 +655,26 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {hasAnyContent ? (
+                          {isLocked ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold inline-flex items-center gap-1.5 cursor-not-allowed"
+                            >
+                              <Lock className="w-3.5 h-3.5" />
+                              <span>
+                                {mod.dripState.unlockAt
+                                  ? formatDripText(D.unlocksOn, {
+                                      date: formatTranscriptDate(
+                                        mod.dripState.unlockAt,
+                                        lang,
+                                        'medium',
+                                      ),
+                                    })
+                                  : D.lockedBadge}
+                              </span>
+                            </button>
+                          ) : hasAnyContent ? (
                             <button
                               type="button"
                               onClick={() => onOpenLesson && onOpenLesson(les.id)}
@@ -579,6 +697,24 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
           )
         })}
       </div>
+
+      {dripMeta?.first_accessed_at && (
+        <DripWelcomeModal
+          isOpen={showDripWelcome}
+          language={lang}
+          courseTitle={overview.course.title}
+          firstAccessedAt={dripMeta.first_accessed_at}
+          intervalDays={overview.course.drip_interval_days || 7}
+          totalWeeks={overview.totalModules || 10}
+          onAcknowledge={async () => {
+            const ack = await dripService.acknowledgeDripRule(overview.course.id, user.id)
+            setDripMeta((prev) =>
+              prev ? { ...prev, drip_rule_acknowledged_at: ack } : prev,
+            )
+            setShowDripWelcome(false)
+          }}
+        />
+      )}
     </div>
   )
 }

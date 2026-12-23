@@ -21,11 +21,17 @@ import {
   Sparkles,
   Loader2,
   AlertCircle,
+  Lock,
+  Calendar,
 } from 'lucide-react'
 import type { Lesson, SupabaseLesson, UserProfile, UsefulLink, AssessmentQuestion } from '../../types'
 import type { SupportedLanguageCode } from '../../locales/i18n'
 import { lessonService, extractYouTubeId, formatGoogleDriveEmbedUrl } from '../../services/lessonService'
 import { assessmentService } from '../../services/assessmentService'
+import { dripService } from '../../services/dripService'
+import { DRIP_I18N, formatDripText } from '../../i18n/dripI18n'
+import type { TranscriptLanguage } from '../../i18n/transcriptI18n'
+import { formatTranscriptDateTime } from '../../utils/transcriptFormatters'
 import { extractTextFromGoogleDrivePdf } from '../../utils/pdfExtractor'
 import { parseHemingwayExamText } from '../../utils/quizParser'
 import { CompletionStatementModal } from '../../components/certificate/CompletionStatementModal'
@@ -58,6 +64,11 @@ export const LessonView: React.FC<LessonViewProps> = ({
   }
 
   const canEdit = user?.role === 'admin' || user?.role === 'teacher'
+  const [dripLockState, setDripLockState] = useState<{
+    locked: boolean
+    unlockAt?: string | null
+    weekNumber?: number
+  }>({ locked: false })
 
   // Estado da aula real do Supabase
   const [supabaseLesson, setSupabaseLesson] = useState<SupabaseLesson | null>(null)
@@ -75,6 +86,34 @@ export const LessonView: React.FC<LessonViewProps> = ({
       }
     })
   }, [])
+
+  useEffect(() => {
+    const checkDrip = async () => {
+      if (!user || user.role !== 'student') {
+        setDripLockState({ locked: false })
+        return
+      }
+      const targetId = supabaseLesson?.id || lesson.id
+      if (!targetId || !/^[0-9a-f-]{36}$/i.test(targetId)) {
+        setDripLockState({ locked: false })
+        return
+      }
+      if (supabaseLesson?.course_id) {
+        await dripService.registerCourseFirstAccess(
+          supabaseLesson.course_id,
+          user.id,
+          user.role,
+        )
+      }
+      const res = await dripService.checkLessonUnlockedServer(targetId)
+      setDripLockState({
+        locked: !res.unlocked,
+        unlockAt: res.unlockAt,
+        weekNumber: res.weekNumber,
+      })
+    }
+    checkDrip()
+  }, [user?.id, user?.role, lesson.id, supabaseLesson?.id, supabaseLesson?.course_id])
 
   // Título e dados prioritários vindos do Supabase
   const currentTitle = supabaseLesson
@@ -407,6 +446,59 @@ export const LessonView: React.FC<LessonViewProps> = ({
   const progressPercent = activeStages.length > 0
     ? Math.round(((safeStageIndex + 1) / activeStages.length) * 100)
     : 100
+
+  if (dripLockState.locked && user?.role === 'student') {
+    const dripLang: TranscriptLanguage =
+      currentLang === 'en' || currentLang === 'es' ? currentLang : 'pt'
+    const D = DRIP_I18N[dripLang]
+    const unlockDate = dripLockState.unlockAt ? new Date(dripLockState.unlockAt) : null
+    const daysLeft = unlockDate
+      ? Math.max(1, Math.ceil((unlockDate.getTime() - Date.now()) / 86400000))
+      : 7
+
+    return (
+      <div className="max-w-2xl mx-auto py-12 px-4 animate-in fade-in duration-200">
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden text-center">
+          <div className="bg-[#0F1B2F] text-[#FAF8F2] p-6 border-b-4 border-[#C59E5D]">
+            <div className="w-14 h-14 rounded-2xl bg-[#C59E5D]/20 border border-[#C59E5D]/40 text-[#C59E5D] flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-7 h-7" />
+            </div>
+            <h2 className="text-lg font-extrabold">{D.dripRuleTitle}</h2>
+            <p className="text-xs text-[#EADBBE]/80 mt-1">
+              {formatDripText(D.weekLabel, { week: dripLockState.weekNumber || 2 })}
+            </p>
+          </div>
+          <div className="p-6 space-y-4">
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {formatDripText(D.lockedLessonMessage, {
+                week: dripLockState.weekNumber || 2,
+                date: unlockDate
+                  ? formatTranscriptDateTime(unlockDate, dripLang)
+                  : '—',
+              })}
+            </p>
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">
+              <Calendar className="w-4 h-4" />
+              <span>
+                {daysLeft === 1
+                  ? D.oneDayRemaining
+                  : formatDripText(D.daysRemaining, { days: daysLeft })}
+              </span>
+            </div>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={onOpenCurriculum || onBackToDashboard}
+                className="px-6 py-3 rounded-2xl bg-[#0F1B2F] hover:bg-[#1C2E4A] text-[#FAF8F2] text-xs font-bold cursor-pointer"
+              >
+                {D.backToCurriculum}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">

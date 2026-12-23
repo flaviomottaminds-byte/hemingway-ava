@@ -57,6 +57,9 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
   const [defaultLanguage, setDefaultLanguage] = useState<CourseLanguage>('pt')
   const [status, setStatus] = useState<CourseStatus>('draft')
   const [coverImageUrl, setCoverImageUrl] = useState('')
+  const [dripEnabled, setDripEnabled] = useState(true)
+  const [dripIntervalDays, setDripIntervalDays] = useState(7)
+  const [dripMode, setDripMode] = useState<'weekly_module' | 'per_lesson'>('weekly_module')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -67,6 +70,9 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       setDefaultLanguage(initialData.default_language)
       setStatus(initialData.status)
       setCoverImageUrl(initialData.cover_image_url || '')
+      setDripEnabled(initialData.drip_enabled !== false)
+      setDripIntervalDays(Number(initialData.drip_interval_days) || 7)
+      setDripMode(initialData.drip_mode === 'per_lesson' ? 'per_lesson' : 'weekly_module')
     } else {
       // Padrões ao criar novo curso
       setTitle('')
@@ -75,6 +81,9 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       setDefaultLanguage('pt')
       setStatus('draft')
       setCoverImageUrl(COVER_PRESETS[0].url)
+      setDripEnabled(true)
+      setDripIntervalDays(7)
+      setDripMode('weekly_module')
     }
     setErrors({})
   }, [initialData, isOpen])
@@ -115,6 +124,9 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
       default_language: defaultLanguage,
       status,
       cover_image_url: coverImageUrl.trim() || COVER_PRESETS[0].url,
+      drip_enabled: dripEnabled,
+      drip_interval_days: Math.max(1, Number(dripIntervalDays) || 7),
+      drip_mode: dripMode,
     })
   }
 
@@ -351,6 +363,61 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Regra de Liberação Semanal (Drip Content) */}
+          <div className="p-4 rounded-2xl bg-[#FAF8F2] border border-[#C59E5D]/40 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h4 className="text-xs font-extrabold text-[#0F1B2F]">
+                  Liberação Semanal Progressiva (Drip Content)
+                </h4>
+                <p className="text-[11px] text-slate-600">
+                  Libera 1 semana a cada intervalo de dias a partir do 1º acesso real do aluno.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0F1B2F] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={dripEnabled}
+                  onChange={(e) => setDripEnabled(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                <span>Ativo</span>
+              </label>
+            </div>
+
+            {dripEnabled && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#C59E5D]/20">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Intervalo entre semanas (dias)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={dripIntervalDays}
+                    onChange={(e) => setDripIntervalDays(Math.max(1, Number(e.target.value) || 7))}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Modo de Liberação
+                  </label>
+                  <select
+                    value={dripMode}
+                    onChange={(e) =>
+                      setDripMode(e.target.value === 'per_lesson' ? 'per_lesson' : 'weekly_module')
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900"
+                  >
+                    <option value="weekly_module">Por Semana / Módulo (Padrão)</option>
+                    <option value="per_lesson">Por Aula</option>
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Badge Informativo Supabase */}

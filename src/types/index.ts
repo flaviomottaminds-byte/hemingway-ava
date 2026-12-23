@@ -60,6 +60,10 @@ export interface SupabaseEnrollment {
   status: EnrollmentStatus
   enrolled_at: string
   updated_at?: string
+  first_accessed_at?: string | null
+  drip_bypass?: boolean
+  drip_rule_acknowledged_at?: string | null
+  manual_unlocked_weeks?: number[]
 }
 
 export interface StudentPerformanceRecord {
@@ -192,6 +196,9 @@ export interface SupabaseCourse {
   updated_at?: string
   disciplines_count?: number
   students_count?: number
+  drip_enabled?: boolean
+  drip_interval_days?: number
+  drip_mode?: 'weekly_module' | 'per_lesson'
 }
 
 export interface UserProfile {
