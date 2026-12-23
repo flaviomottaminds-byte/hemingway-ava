@@ -12,7 +12,7 @@ import {
   History,
   AlertCircle,
 } from 'lucide-react'
-import type { SupabaseCourse, CourseLanguage, UserProfile } from '../../types'
+import type { SupabaseCourse, UserProfile } from '../../types'
 import { INSTITUTION_CONFIG } from '../../config/institutionConfig'
 import { studentEnrollmentService } from '../../services/studentEnrollmentService'
 import { courseService } from '../../services/courseService'
@@ -23,6 +23,16 @@ import {
   type TranscriptStatus,
 } from '../../services/academicTranscriptService'
 import { generateTranscriptPdf } from '../../utils/academicPdfGenerator'
+import {
+  TRANSCRIPT_I18N,
+  formatTranscriptText,
+  type TranscriptLanguage,
+} from '../../i18n/transcriptI18n'
+import {
+  formatTranscriptDateTime,
+  formatTranscriptNumber,
+  formatTranscriptPercent,
+} from '../../utils/transcriptFormatters'
 
 interface StudentTranscriptViewProps {
   user: UserProfile
@@ -43,8 +53,9 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
 
   const [mode, setMode] = useState<TranscriptStatus>('cursando')
   const [simulateCompleted, setSimulateCompleted] = useState(false)
-  const [pdfLang, setPdfLang] = useState<CourseLanguage>('pt')
+  const [pdfLang, setPdfLang] = useState<TranscriptLanguage>('pt')
   const [includeLessonDetails, setIncludeLessonDetails] = useState(false)
+  const T = TRANSCRIPT_I18N[pdfLang]
 
   const [overview, setOverview] = useState<CourseCurriculumOverview | null>(null)
   const [issuedHistory, setIssuedHistory] = useState<AcademicTranscriptRecord[]>([])
@@ -199,7 +210,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Imprimir</span>
+              <span>{T.ui.btnPrint}</span>
             </button>
 
             <button
@@ -209,7 +220,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F1B2F] hover:bg-[#1C2E4A] text-[#FAF8F2] text-xs font-bold shadow-md cursor-pointer disabled:opacity-60"
             >
               <Download className="w-4 h-4 text-[#C59E5D]" />
-              <span>{isGenerating ? 'Gerando PDF...' : 'Baixar PDF Oficial'}</span>
+              <span>{isGenerating ? '...' : T.ui.btnDownloadPdf}</span>
             </button>
           </div>
         </div>
@@ -232,8 +243,8 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-600'
                 }`}
               >
-                <div>Cursando</div>
-                <div className="text-[10px] font-normal opacity-80">Parcial (liberado)</div>
+                <div>{T.ui.modePartial}</div>
+                <div className="text-[10px] font-normal opacity-80">{T.header.docSubtitlePartial}</div>
               </button>
 
               <button
@@ -249,18 +260,23 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span>Concluído</span>
+                  <span>{T.ui.modeComplete}</span>
                   {!canIssueCompleted && <Lock className="w-3.5 h-3.5" />}
                 </div>
                 <div className="text-[10px] font-normal opacity-80">
-                  {canIssueCompleted ? '100% liberado' : 'Requer 100%'}
+                  {canIssueCompleted ? T.curriculum.status.approved : '100%'}
                 </div>
               </button>
             </div>
-            {!canIssueCompleted && overview.missingForCompletion.length > 0 && (
+            {!canIssueCompleted && (
               <p className="text-[11px] text-amber-700 flex items-start gap-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span>Falta para concluir: {overview.missingForCompletion.join(' • ')}</span>
+                <span>
+                  {formatTranscriptText(T.ui.lockedCompleteMsg, {
+                    remainingModules: Math.max(0, overview.totalModules - overview.completedModules),
+                    remainingLessons: Math.max(0, overview.totalLessons - overview.completedLessons),
+                  })}
+                </span>
               </p>
             )}
           </div>
@@ -269,7 +285,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-[#C59E5D]" />
-              <span>Idioma do PDF</span>
+              <span>{T.ui.selectLanguage}</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
               {(
@@ -305,7 +321,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                 onChange={(e) => setIncludeLessonDetails(e.target.checked)}
                 className="rounded border-slate-300"
               />
-              <span>Incluir detalhamento por aula (1.1, 1.2...)</span>
+              <span>{T.ui.includeLessonsToggle}</span>
             </label>
 
             <label className="flex items-center gap-2 text-xs text-indigo-700 font-semibold cursor-pointer">
@@ -358,9 +374,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                   : 'bg-amber-500 text-slate-950'
               }`}
             >
-              {mode === 'concluido'
-                ? 'SITUAÇÃO: CONCLUÍDO (HISTÓRICO COMPLETO)'
-                : 'SITUAÇÃO: CURSANDO (HISTÓRICO PARCIAL)'}
+              {mode === 'concluido' ? T.header.badgeCompleted : T.header.badgeInProgress}
             </span>
           </div>
         </div>
@@ -389,12 +403,12 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#0F1B2F] text-[#FAF8F2]">
-                  <th className="py-2.5 px-3 rounded-tl-xl">Cód.</th>
-                  <th className="py-2.5 px-3">Disciplina (Módulo)</th>
-                  <th className="py-2.5 px-3">Eixo</th>
-                  <th className="py-2.5 px-3 text-center">CH</th>
-                  <th className="py-2.5 px-3 text-center">Nota</th>
-                  <th className="py-2.5 px-3 text-center rounded-tr-xl">Status</th>
+                  <th className="py-2.5 px-3 rounded-tl-xl">{T.curriculum.colOrder}</th>
+                  <th className="py-2.5 px-3">{T.curriculum.colModule}</th>
+                  <th className="py-2.5 px-3">{T.curriculum.colAxis}</th>
+                  <th className="py-2.5 px-3 text-center">{T.curriculum.colHours}</th>
+                  <th className="py-2.5 px-3 text-center">{T.curriculum.colGrade}</th>
+                  <th className="py-2.5 px-3 text-center rounded-tr-xl">{T.curriculum.colStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -404,9 +418,12 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                       <td className="py-2.5 px-3 font-bold text-slate-700">{mod.code}</td>
                       <td className="py-2.5 px-3 font-semibold text-slate-900">{mod.title}</td>
                       <td className="py-2.5 px-3 text-slate-600">{mod.axis}</td>
-                      <td className="py-2.5 px-3 text-center font-semibold">{mod.declaredHours}h</td>
+                      <td className="py-2.5 px-3 text-center font-semibold">
+                        {formatTranscriptNumber(mod.declaredHours, pdfLang, 0)}
+                        {T.curriculum.hoursSuffix}
+                      </td>
                       <td className="py-2.5 px-3 text-center font-bold">
-                        {mod.averageGradePercent !== null ? `${mod.averageGradePercent}%` : '—'}
+                        {formatTranscriptPercent(mod.averageGradePercent, pdfLang, 1)}
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
@@ -419,10 +436,10 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                           }`}
                         >
                           {mod.status === 'concluida'
-                            ? 'Concluída'
+                            ? T.curriculum.status.completed
                             : mod.status === 'em_andamento'
-                              ? 'Em andamento'
-                              : 'A cursar'}
+                              ? T.curriculum.status.inProgress
+                              : T.curriculum.status.notStarted}
                         </span>
                       </td>
                     </tr>
@@ -487,7 +504,7 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
       <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-2">
           <History className="w-5 h-5 text-[#C59E5D]" />
-          <h3 className="text-sm font-extrabold text-slate-900">Meus Históricos Emitidos</h3>
+          <h3 className="text-sm font-extrabold text-slate-900">{T.ui.historyTitle}</h3>
         </div>
 
         {issuedHistory.length === 0 ? (
@@ -516,16 +533,16 @@ export const StudentTranscriptView: React.FC<StudentTranscriptViewProps> = ({
                     {item.transcript_status}
                   </span>
                   <span className="text-slate-500">
-                    {new Date(item.issued_at).toLocaleString()} • {item.language.toUpperCase()}
+                    {formatTranscriptDateTime(item.issued_at, item.language)} • {item.language.toUpperCase()}
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => generateTranscriptPdf(item)}
+                  onClick={() => void generateTranscriptPdf(item)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Baixar Novamente (Snapshot)</span>
+                  <span>{T.ui.btnRedownload}</span>
                 </button>
               </div>
             ))}

@@ -27,6 +27,8 @@ import {
   type ModuleProgressStatus,
 } from '../../services/academicTranscriptService'
 import { generateCurriculumPdf } from '../../utils/academicPdfGenerator'
+import { TRANSCRIPT_I18N, type TranscriptLanguage } from '../../i18n/transcriptI18n'
+import { formatTranscriptNumber, formatTranscriptPercent } from '../../utils/transcriptFormatters'
 
 interface StudentCurriculumViewProps {
   user: UserProfile
@@ -161,12 +163,13 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
   initialCourseId,
 }) => {
   const { i18n } = useTranslation()
-  const lang: CourseLanguage = i18n.language?.startsWith('en')
+  const lang: TranscriptLanguage = i18n.language?.startsWith('en')
     ? 'en'
     : i18n.language?.startsWith('es')
       ? 'es'
       : 'pt'
   const L = LABELS[lang]
+  const T = TRANSCRIPT_I18N[lang]
 
   const [coursesList, setCoursesList] = useState<SupabaseCourse[]>([])
   const [selectedCourseId, setSelectedCourseId] = useState<string>(initialCourseId || '')
@@ -264,12 +267,12 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C59E5D]/20 text-[#EADBBE] text-[11px] font-bold mb-2 border border-[#C59E5D]/40">
               <Layers className="w-3.5 h-3.5 text-[#C59E5D]" />
-              <span>{L.title}</span>
+              <span>{T.ui.tabCurriculum}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#FAF8F2]">
               {overview.course.title}
             </h1>
-            <p className="text-xs sm:text-sm text-[#EADBBE]/80 mt-1">{L.subtitle}</p>
+            <p className="text-xs sm:text-sm text-[#EADBBE]/80 mt-1">{T.curriculum.subtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -288,11 +291,11 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
             )}
             <button
               type="button"
-              onClick={() => generateCurriculumPdf(overview, lang)}
+              onClick={() => void generateCurriculumPdf(overview, lang)}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C59E5D] hover:bg-[#B38C4B] text-[#0F1B2F] text-xs font-bold shadow-md cursor-pointer transition-colors"
             >
               <Download className="w-4 h-4" />
-              <span>{L.downloadPdf}</span>
+              <span>{T.ui.btnDownloadCurriculum}</span>
             </button>
             {onOpenTranscript && (
               <button
@@ -301,7 +304,7 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 cursor-pointer transition-colors"
               >
                 <Award className="w-4 h-4 text-[#C59E5D]" />
-                <span>{L.goTranscript}</span>
+                <span>{T.ui.tabTranscript}</span>
               </button>
             )}
           </div>
@@ -310,25 +313,28 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
         {/* Painel Resumo */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
           <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{L.totalHours}</p>
-            <p className="text-lg font-extrabold text-white mt-0.5">{overview.declaredTotalHours}h</p>
+            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{T.summary.totalHours}</p>
+            <p className="text-lg font-extrabold text-white mt-0.5">
+              {formatTranscriptNumber(overview.declaredTotalHours, lang, 0)}
+              {T.curriculum.hoursSuffix}
+            </p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{L.modules}</p>
+            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{T.summary.modulesCompleted}</p>
             <p className="text-lg font-extrabold text-white mt-0.5">
               {overview.completedModules}/{overview.totalModules}
             </p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{L.lessons}</p>
+            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{T.summary.lessonsCompleted}</p>
             <p className="text-lg font-extrabold text-white mt-0.5">
               {overview.completedLessons}/{overview.totalLessons}
             </p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5">
-            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{L.passingGrade}</p>
+            <p className="text-[11px] text-[#EADBBE]/70 font-medium">{T.summary.passingGrade}</p>
             <p className="text-lg font-extrabold text-[#C59E5D] mt-0.5">
-              {overview.passingGradePercent}% ({overview.passingGradeScale10.toFixed(1)})
+              {formatTranscriptPercent(overview.passingGradePercent, lang, 0)}
             </p>
           </div>
         </div>
@@ -354,7 +360,7 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
           <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 flex items-center justify-between">
             <span className="text-xs text-[#EADBBE]/80">{L.partialAverage}</span>
             <span className="text-sm font-extrabold text-white">
-              {overview.averageGradePercent !== null ? `${overview.averageGradePercent}%` : '—'}
+              {formatTranscriptPercent(overview.averageGradePercent, lang, 1)}
             </span>
           </div>
         </div>
@@ -369,10 +375,10 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
           </span>
           {(
             [
-              { id: 'all', label: L.all },
-              { id: 'concluida', label: L.completed },
-              { id: 'em_andamento', label: L.ongoing },
-              { id: 'nao_iniciada', label: L.pending },
+              { id: 'all', label: T.ui.filterAll },
+              { id: 'concluida', label: T.curriculum.status.completed },
+              { id: 'em_andamento', label: T.curriculum.status.inProgress },
+              { id: 'nao_iniciada', label: T.curriculum.status.notStarted },
             ] as const
           ).map((f) => (
             <button
@@ -419,10 +425,10 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
                 : 'bg-slate-100 text-slate-600 border-slate-200'
           const badgeLabel =
             mod.status === 'concluida'
-              ? L.completed
+              ? T.curriculum.status.completed
               : mod.status === 'em_andamento'
-                ? L.ongoing
-                : L.pending
+                ? T.curriculum.status.inProgress
+                : T.curriculum.status.notStarted
 
           return (
             <div
@@ -524,25 +530,27 @@ export const StudentCurriculumView: React.FC<StudentCurriculumViewProps> = ({
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${deliverableBadgeClass(les.videoState)}`}
                             >
                               <Play className="w-3 h-3" />
-                              Vídeo{les.videoState === 'em_producao' ? ` (${L.inProduction})` : ''}
+                              {T.curriculum.deliverables.video}
+                              {les.videoState === 'em_producao' ? ` (${T.curriculum.deliverables.inProduction})` : ''}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${deliverableBadgeClass(les.pdfState)}`}
                             >
                               <FileText className="w-3 h-3" />
-                              Apostila PDF{les.pdfState === 'em_producao' ? ' (Slot)' : ''}
+                              {T.curriculum.deliverables.pdf}
+                              {les.pdfState === 'em_producao' ? ' (Slot)' : ''}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${deliverableBadgeClass(les.dossierState)}`}
                             >
                               <Sparkles className="w-3 h-3" />
-                              Dossiê
+                              {T.curriculum.deliverables.dossier}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${deliverableBadgeClass(les.quizState)}`}
                             >
                               <FileQuestion className="w-3 h-3" />
-                              Quiz
+                              {T.curriculum.deliverables.quiz}
                             </span>
                           </div>
                         </div>
