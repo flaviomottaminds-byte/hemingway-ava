@@ -84,6 +84,10 @@ export const CompletionStatementModal: React.FC<CompletionStatementModalProps> =
       'treinamento equipe interna estude mais': 'Estude Mais Internal Team Training',
       'segurança alimentar e sanitária': 'Food Safety and Sanitation',
       'seguranca alimentar e sanitaria': 'Food Safety and Sanitation',
+      'empreendedorismo para autônomos nos eua (compliance, fiscal e operação)':
+        'Entrepreneurship for Independent Contractors in the US (Compliance, Tax, and Operations)',
+      'empreendedorismo para autonomos nos eua (compliance, fiscal e operacao)':
+        'Entrepreneurship for Independent Contractors in the US (Compliance, Tax, and Operations)',
       'formação geral hemingway school': 'Hemingway School General Program',
       'formacao geral hemingway school': 'Hemingway School General Program',
     }
