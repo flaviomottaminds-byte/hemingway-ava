@@ -136,6 +136,7 @@ export interface SupabaseLesson {
   title: string
   sequence_order: number
   duration_minutes: number
+  slides_count?: number
   content_text: string
   video_url: string
   video_youtube_id?: string

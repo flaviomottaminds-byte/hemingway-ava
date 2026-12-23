@@ -237,6 +237,7 @@ export interface CreateLessonDTO {
   title: string
   sequence_order: number
   duration_minutes: number
+  slides_count?: number
   content_text: string
   video_url: string
   materials: LessonAttachment[]
@@ -537,6 +538,13 @@ class SupabaseLessonService {
    * Executa INSERT real na tabela lessons do Supabase
    */
   async createLesson(dto: CreateLessonDTO): Promise<SupabaseLesson> {
+    const slidesCount = dto.slides_count ?? 10
+    if (slidesCount !== 10) {
+      throw new Error(
+        'Regra pedagógica Hemingway School: cada aula deve possuir exatamente 10 slides (slides_count = 10).',
+      )
+    }
+
     const youtubeId = extractYouTubeId(dto.video_url) || undefined
     const contentWithLinks = embedUsefulLinksInContent(dto.content_text, dto.useful_links)
     const contentWithExam = embedExamDriveInContent(contentWithLinks, dto.exam_drive_url)
@@ -590,6 +598,7 @@ class SupabaseLessonService {
       if (dto.duration_minutes) {
         insertPayload.duration_minutes = dto.duration_minutes
       }
+      insertPayload.slides_count = slidesCount
       if (dto.useful_links && dto.useful_links.length > 0) {
         insertPayload.useful_links = dto.useful_links
       }
@@ -666,6 +675,11 @@ class SupabaseLessonService {
     id: string,
     dto: Partial<CreateLessonDTO>,
   ): Promise<SupabaseLesson> {
+    if (dto.slides_count !== undefined && dto.slides_count !== 10) {
+      throw new Error(
+        'Regra pedagógica Hemingway School: cada aula deve possuir exatamente 10 slides (slides_count = 10).',
+      )
+    }
     const list = this.loadLessons()
     const index = list.findIndex((l) => l.id === id)
     const existing = index !== -1 ? list[index] : null

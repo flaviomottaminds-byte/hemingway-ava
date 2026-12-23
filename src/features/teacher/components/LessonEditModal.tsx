@@ -64,6 +64,7 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
   const [disciplineId, setDisciplineId] = useState('')
   const [sequenceOrder, setSequenceOrder] = useState<number>(1)
   const [durationMinutes, setDurationMinutes] = useState<number>(20)
+  const [slidesCount, setSlidesCount] = useState<number>(10)
   const [videoUrl, setVideoUrl] = useState('')
   const [contentText, setContentText] = useState('')
 
@@ -295,6 +296,13 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
       return
     }
 
+    if (Number(slidesCount) !== 10) {
+      setErrorMessage(
+        'Regra inegociável: cada aula deve possuir exatamente 10 slides (slides_count = 10).',
+      )
+      return
+    }
+
     setIsSubmitting(true)
     try {
       const payload = {
@@ -303,6 +311,7 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
         discipline_id: disciplineId || (disciplines[0]?.id ?? 'disc-03'),
         sequence_order: Number(sequenceOrder) || 1,
         duration_minutes: Number(durationMinutes) || 20,
+        slides_count: Number(slidesCount),
         content_text: contentText,
         video_url: videoUrl.trim(),
         materials: lesson?.materials || [],
@@ -556,6 +565,25 @@ export const LessonEditModal: React.FC<LessonEditModalProps> = ({
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value) || 20)}
                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C59E5D]/30 text-center font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
+                <Presentation className="w-3.5 h-3.5 text-[#C59E5D]" />
+                Qtd. de Slides (Exatos: 10)
+              </label>
+              <input
+                type="number"
+                min={10}
+                max={10}
+                value={slidesCount}
+                onChange={(e) => setSlidesCount(Number(e.target.value))}
+                className={`w-full px-3.5 py-2 bg-slate-50 border rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 text-center font-bold ${
+                  Number(slidesCount) !== 10
+                    ? 'border-red-400 focus:ring-red-500/30 text-red-700'
+                    : 'border-slate-200 focus:ring-[#C59E5D]/30'
+                }`}
               />
             </div>
           </div>
