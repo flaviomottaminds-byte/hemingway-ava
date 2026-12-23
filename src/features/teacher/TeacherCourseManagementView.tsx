@@ -21,6 +21,7 @@ import type { CreateCourseDTO, UpdateCourseDTO } from '../../services/courseServ
 import { courseTeacherService } from '../../services/courseTeacherService'
 import { catalogSyncService } from '../../services/catalogSyncService'
 import type { CatalogSyncSummary } from '../../services/catalogSyncService'
+import { officialCatalogSeed } from '../../services/officialCatalogSeed'
 import { CourseFormModal } from './components/CourseFormModal'
 import { CourseDisciplinesModal } from './components/CourseDisciplinesModal'
 import { CourseDeleteDialog } from './components/CourseDeleteDialog'
@@ -61,6 +62,7 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [isSyncingCloud, setIsSyncingCloud] = useState(false)
+  const [isSeedingOfficial, setIsSeedingOfficial] = useState(false)
   const [syncReport, setSyncReport] = useState<CatalogSyncSummary | null>(null)
 
   // Notificação toast temporária
@@ -176,6 +178,30 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
     const defaults = courseService.resetToDefaults()
     setCourses(defaults)
     showToast('Banco de dados de demonstração restaurado para o padrão.')
+  }
+
+  const handleSeedOfficialCourses = async () => {
+    setIsSeedingOfficial(true)
+    setSyncReport(null)
+    try {
+      const res = await officialCatalogSeed.runOfficialCoursesSeed()
+      await fetchCourses()
+      setSyncReport({
+        localCoursesCount: res.coursesCreated + res.coursesUpdated,
+        localDisciplinesCount: res.modulesSynced,
+        localLessonsCount: res.lessonsSynced,
+        coursesSynced: res.coursesCreated + res.coursesUpdated,
+        disciplinesSynced: res.modulesSynced,
+        lessonsSynced: res.lessonsSynced,
+        errors: res.errors,
+      })
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Erro ao importar grade oficial.',
+      )
+    } finally {
+      setIsSeedingOfficial(false)
+    }
   }
 
   const handleSyncLocalToCloud = async () => {
@@ -296,6 +322,23 @@ export const TeacherCourseManagementView: React.FC<TeacherCourseManagementViewPr
 
         {/* Botão Primário: "Criar Novo Curso" */}
         <div className="flex flex-wrap items-center gap-2.5">
+          {currentRole === 'admin' && (
+            <button
+              type="button"
+              onClick={handleSeedOfficialCourses}
+              disabled={isSeedingOfficial}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#0F1B2F] hover:bg-[#1C2E4A] text-[#FAF8F2] border border-[#C59E5D]/60 text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
+              title="Cadastrar os 2 cursos completos (Hospitalidade + Autônomos EUA: 20 módulos e 40 aulas)"
+            >
+              <GraduationCap className={`w-4 h-4 text-[#C59E5D] ${isSeedingOfficial ? 'animate-pulse' : ''}`} />
+              <span>
+                {isSeedingOfficial
+                  ? 'Importando Grade (40 aulas)...'
+                  : 'Importar Grades Oficiais (2 Cursos / 40 Aulas)'}
+              </span>
+            </button>
+          )}
+
           {currentRole === 'admin' && catalogSyncService.hasLocalUnsyncedCatalog() && (
             <button
               type="button"
