@@ -119,6 +119,7 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
       examDriveUrl.toLowerCase().includes('.pdf'))
 
   const [quizQuestions, setQuizQuestions] = useState<AssessmentQuestion[]>([])
+  const [nativeAssessmentTitle, setNativeAssessmentTitle] = useState<string | null>(null)
   const [isLoadingDriveQuiz, setIsLoadingDriveQuiz] = useState<boolean>(false)
   const [driveQuizError, setDriveQuizError] = useState<string | null>(null)
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({})
@@ -130,50 +131,81 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
 
   useEffect(() => {
     setQuizQuestions([])
+    setNativeAssessmentTitle(null)
     setSelectedAnswers({})
     setIsQuizSubmitted(false)
     setResultSavedInDb(false)
     setAttemptsUsed(0)
     setDriveQuizError(null)
 
-    if (!examDriveUrl || !isDrivePdfOrDocUrl) {
-      setIsLoadingDriveQuiz(false)
-      return
-    }
-
     let isActive = true
-    setIsLoadingDriveQuiz(true)
+    const targetLessonId = supabaseLesson?.id || lesson.id
+    const targetCourseId = supabaseLesson?.course_id || (lesson as any).course_id
+    const targetDisciplineId = supabaseLesson?.discipline_id || (lesson as any).discipline_id
 
-    extractTextFromGoogleDrivePdf(examDriveUrl)
-      .then((res) => {
-        if (!isActive) return
-        if (res.text && res.text.trim().length > 20) {
-          const parsed = parseHemingwayExamText(res.text)
-          if (parsed.questions.length > 0) {
-            setQuizQuestions(parsed.questions)
-            setDriveQuizError(null)
-            return
-          }
+    const loadLessonAssessment = async () => {
+      setIsLoadingDriveQuiz(true)
+      try {
+        // 1. Busca primeiro avaliações nativas cadastradas no sistema (vinculadas à aula ou disciplina)
+        const allAssessments = await assessmentService.getAssessments()
+        const matched =
+          allAssessments.find(
+            (a) => a.lesson_id && targetLessonId && String(a.lesson_id) === String(targetLessonId),
+          ) ||
+          allAssessments.find(
+            (a) =>
+              !a.lesson_id &&
+              targetDisciplineId &&
+              String(a.discipline_id) === String(targetDisciplineId),
+          ) ||
+          allAssessments.find(
+            (a) =>
+              !a.lesson_id &&
+              targetCourseId &&
+              String(a.course_id) === String(targetCourseId),
+          )
+
+        if (matched && matched.questions && matched.questions.length > 0) {
+          if (!isActive) return
+          setQuizQuestions(matched.questions)
+          setNativeAssessmentTitle(matched.title)
+          setDriveQuizError(null)
+          return
         }
-        setQuizQuestions([])
-        setDriveQuizError(
-          res.error ||
-            'Não foi possível identificar questões no formato padrão (Questão 1, A), B), C), D), E) e Gabarito:) neste PDF do Google Drive.',
-        )
-      })
-      .catch((err) => {
+
+        // 2. Se não houver avaliação nativa, tenta extrair do PDF do Google Drive (caso cadastrado)
+        if (examDriveUrl && isDrivePdfOrDocUrl) {
+          const res = await extractTextFromGoogleDrivePdf(examDriveUrl)
+          if (!isActive) return
+          if (res.text && res.text.trim().length > 20) {
+            const parsed = parseHemingwayExamText(res.text)
+            if (parsed.questions.length > 0) {
+              setQuizQuestions(parsed.questions)
+              setDriveQuizError(null)
+              return
+            }
+          }
+          setQuizQuestions([])
+          setDriveQuizError(
+            res.error ||
+              'Não foi possível identificar questões no formato padrão (Questão 1, A), B), C), D), E) e Gabarito:) neste PDF do Google Drive.',
+          )
+        }
+      } catch (err) {
         if (!isActive) return
         setQuizQuestions([])
         setDriveQuizError(String(err))
-      })
-      .finally(() => {
+      } finally {
         if (isActive) setIsLoadingDriveQuiz(false)
-      })
+      }
+    }
+
+    loadLessonAssessment()
 
     return () => {
       isActive = false
     }
-  }, [examDriveUrl, isDrivePdfOrDocUrl])
+  }, [supabaseLesson?.id, lesson.id, supabaseLesson?.discipline_id, supabaseLesson?.course_id, examDriveUrl, isDrivePdfOrDocUrl])
 
   const handleSelectOption = (questionId: string, optionId: string) => {
     if (isQuizSubmitted) return
@@ -851,22 +883,22 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
       {/* PÁGINA 4 — AVALIAÇÃO OFICIAL DA AULA */}
       {currentStage.id === 'avaliacao_quiz' && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          {!examDriveUrl ? (
+          {isLoadingDriveQuiz ? (
+            <div className="p-12 text-center bg-white rounded-3xl border-2 border-[#C59E5D]/40 shadow-xs space-y-3">
+              <Loader2 className="w-9 h-9 text-[#C59E5D] animate-spin mx-auto" />
+              <h3 className="text-sm sm:text-base font-extrabold text-[#0F1B2F]">
+                Carregando Avaliação Oficial da Aula...
+              </h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Preparando questões, alternativas e gabarito comentado.
+              </p>
+            </div>
+          ) : !examDriveUrl && quizQuestions.length === 0 ? (
             <div className="p-12 text-center bg-white rounded-3xl border border-dashed border-slate-300 space-y-2">
               <Award className="w-10 h-10 text-slate-400 mx-auto" />
               <h3 className="text-sm sm:text-base font-bold text-[#0F1B2F]">
                 Nenhuma avaliação vinculada a esta aula no momento.
               </h3>
-            </div>
-          ) : isLoadingDriveQuiz ? (
-            <div className="p-12 text-center bg-white rounded-3xl border-2 border-[#C59E5D]/40 shadow-xs space-y-3">
-              <Loader2 className="w-9 h-9 text-[#C59E5D] animate-spin mx-auto" />
-              <h3 className="text-sm sm:text-base font-extrabold text-[#0F1B2F]">
-                Lendo PDF da Avaliação e Preparando Quiz Interativo...
-              </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Extraindo questões, alternativas (A a E) e gabarito comentado automaticamente via pdfjs-dist.
-              </p>
             </div>
           ) : quizQuestions.length > 0 ? (
             <div className="space-y-5">
@@ -879,7 +911,7 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, user, onBackToDa
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base sm:text-lg font-extrabold text-[#0F1B2F]">
-                        Avaliação Oficial da Aula
+                        {nativeAssessmentTitle || 'Avaliação Oficial da Aula'}
                       </h3>
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#C59E5D] text-[#0F1B2F]">
                         {totalQuestionsCount} Questões Interativas
